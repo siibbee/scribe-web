@@ -9,6 +9,7 @@ try {
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { sendPasswordResetEmail } = require('../services/emailService');
 
 const router = express.Router();
 
@@ -375,13 +376,13 @@ router.post('/forgot-password', async (req, res) => {
     const cleanEmail = email.toLowerCase().trim();
 
     // Kullanıcı var mı kontrol et
-    const userRes = await pool.query('SELECT id, name FROM users WHERE email = $1', [cleanEmail]);
+    const userRes = await pool.query('SELECT id, name, author_name FROM users WHERE LOWER(email) = $1', [cleanEmail]);
     if (userRes.rows.length === 0) {
       return res.status(404).json({ error: 'Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.' });
     }
 
-    // 6 haneli rastgele doğrulama kodu üret
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // Kriptografik olarak güvenli 6 haneli doğrulama kodu üret
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 dakika geçerli
 
     // Varsa önceki istekleri temizle
@@ -393,11 +394,23 @@ router.post('/forgot-password', async (req, res) => {
       [cleanEmail, code, expiresAt]
     );
 
-    console.log(`🔑 [Şifre Sıfırlama Kodu] ${cleanEmail} -> ${code}`);
+    // Gerçek e-posta gönder (Brevo API)
+    try {
+      await sendPasswordResetEmail({
+        toEmail: cleanEmail,
+        toName: userRes.rows[0].author_name || userRes.rows[0].name,
+        code,
+      });
+    } catch (mailErr) {
+      console.error('Şifre sıfırlama mail gönderim hatası:', mailErr.message);
+      await pool.query('DELETE FROM password_resets WHERE email = $1', [cleanEmail]).catch(() => {});
+      return res.status(503).json({
+        error: 'Doğrulama e-postası şu anda gönderilemedi. Lütfen birkaç dakika sonra tekrar deneyin.',
+      });
+    }
 
     res.json({
-      message: 'Şifre sıfırlama kodunuz oluşturuldu.',
-      code, // Geliştirme/test kolaylığı için dönülüyor
+      message: '6 haneli doğrulama kodu e-posta adresinize gönderildi. Gelen kutunuzu ve spam klasörünü kontrol ediniz.',
       expiresInMinutes: 15,
     });
   } catch (err) {
