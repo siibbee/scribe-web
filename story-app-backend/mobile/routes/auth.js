@@ -214,8 +214,10 @@ router.post('/google', async (req, res) => {
     }
 
     const payload = await verifyRes.json();
-    const expectedClientId = process.env.GOOGLE_WEB_CLIENT_ID;
-    if (expectedClientId && payload.aud !== expectedClientId) {
+    const expectedClientId =
+      process.env.GOOGLE_WEB_CLIENT_ID ||
+      '568291689717-thhh2n10unp2ae9hi7v6gegbe3lcn9ig.apps.googleusercontent.com';
+    if (payload.aud !== expectedClientId) {
       return res.status(401).json({
         error: 'Google istemci kimliği eşleşmedi.',
         code: 'GOOGLE_AUDIENCE_MISMATCH',
@@ -473,7 +475,7 @@ router.post('/reset-password', async (req, res) => {
 
     // Yeni şifreyi hashle ve güncelle
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password_hash = $1 WHERE email = $2', [passwordHash, cleanEmail]);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE LOWER(email) = $2', [passwordHash, cleanEmail]);
 
     // Kullanılan reset kodunu sil
     await pool.query('DELETE FROM password_resets WHERE email = $1', [cleanEmail]);

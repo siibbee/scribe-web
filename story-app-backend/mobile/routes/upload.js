@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2;
-const { optionalAuth } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -58,7 +58,7 @@ const uploadStreamToCloudinary = (buffer, options = {}) => {
  * POST /api/upload/cover
  * Hem multipart/form-data (dosya yükleme) hem de base64 JSON yüklemeyi destekler.
  */
-router.post('/cover', optionalAuth, upload.single('cover'), async (req, res) => {
+router.post('/cover', requireAuth, upload.single('cover'), async (req, res) => {
   try {
     let uploadResult;
 
@@ -107,7 +107,7 @@ router.post('/cover', optionalAuth, upload.single('cover'), async (req, res) => 
  * POST /api/upload/avatar
  * Kullanıcı profil resmi yükleme (kare kırpma ve yüz odaklama ile)
  */
-router.post('/avatar', optionalAuth, upload.single('avatar'), async (req, res) => {
+router.post('/avatar', requireAuth, upload.single('avatar'), async (req, res) => {
   try {
     let uploadResult;
 

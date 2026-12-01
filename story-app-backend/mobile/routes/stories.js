@@ -310,6 +310,20 @@ router.put('/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Yalnızca kendi kitabınızı düzenleyebilirsiniz.' });
     }
 
+    // Güncellemede de topluluk kuralları & küfür filtresi kontrolü
+    if (title && !checkProfanity(title).isClean) {
+      return res.status(400).json({
+        error: 'Kitap başlığı topluluk kurallarımıza aykırı ifadeler içermektedir.',
+        code: 'PROFANITY_DETECTED',
+      });
+    }
+    if (summary && !checkProfanity(summary).isClean) {
+      return res.status(400).json({
+        error: 'Kitap özeti topluluk kurallarımıza aykırı ifadeler içermektedir.',
+        code: 'PROFANITY_DETECTED',
+      });
+    }
+
     const updated = await pool.query(
       `UPDATE stories 
        SET title = COALESCE($1, title),
