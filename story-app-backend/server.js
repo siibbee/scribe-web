@@ -9,6 +9,7 @@ import uploadRoutes  from "./routes/upload.js";
 import chapterRoutes from "./routes/chapters.js";
 import commentRoutes from "./routes/comments.js";
 import userRoutes    from "./routes/users.js";
+import mobileRouter  from "./mobile/index.js";
 import errorHandler  from "./middleware/errorHandler.js";
 
 const app = express();
@@ -27,7 +28,8 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.use(express.json({ limit: "2mb" }));
+app.use(express.json({ limit: "15mb" }));
+app.use(express.urlencoded({ extended: true, limit: "15mb" }));
 
 // Genel API Hız Sınırlaması: IP başına 1 dakikada maks 150 istek (DDoS ve bot koruması)
 const globalApiLimiter = rateLimit({
@@ -50,6 +52,7 @@ app.use("/api/upload",   uploadRoutes);
 app.use("/api/chapters", chapterRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/users",    userRoutes);
+app.use("/api/mobile",   mobileRouter);
 
 // Tüm route'lardan sonra Error Handler eklenmeli
 app.use(errorHandler);
