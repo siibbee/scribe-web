@@ -9,35 +9,44 @@ const router = express.Router();
 // Kaba kuvvet (brute-force) saldırılarını engellemek için hız sınırlayıcı
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 dakika
-  max: 15, // 15 dakikada maksimum 15 deneme
+  max: 25,
   message: { error: "Çok fazla deneme yapıldı. Lütfen 15 dakika sonra tekrar deneyin." },
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-const generateTokens = (userId) => {
+const getJwtSecret = () =>
+  process.env.JWT_SECRET || "storyflow_super_secret_jwt_key_2025";
+
+const generateTokens = (user) => {
+  const displayName = user.author_name || user.username || user.name || "Okur";
   const accessToken = jwt.sign(
-    { id: userId },
-    process.env.JWT_SECRET,
-    { expiresIn: "15m" }
+    {
+      id: user.id,
+      email: user.email,
+      role: user.role || "user",
+      authorName: displayName,
+    },
+    getJwtSecret(),
+    { expiresIn: "30d" }
   );
 
   const refreshToken = jwt.sign(
-    { id: userId },
-    process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET + "_refresh"),
-    { expiresIn: "7d" }
+    { id: user.id },
+    process.env.JWT_REFRESH_SECRET || getJwtSecret() + "_refresh",
+    { expiresIn: "30d" }
   );
 
   return { accessToken, refreshToken };
 };
 
-/* REGISTER */
-
+/* REGISTER (Web + Mobil Ortak Kullanıcı Tablosu) */
 router.post("/register", authLimiter, async (req, res) => {
   try {
-    const { email, username, password } = req.body;
+    const { email, username, name, authorName, password } = req.body;
+    const displayName = (username || authorName || name || "").trim();
 
-    if (!email || !username || !password) {
+    if (!email || !displayName || !password) {
       return res.status(400).json({ error: "E-posta, kullanıcı adı ve şifre zorunludur." });
     }
 
@@ -45,27 +54,42 @@ router.post("/register", authLimiter, async (req, res) => {
       return res.status(400).json({ error: "Şifre en az 6 karakter olmalıdır." });
     }
 
-    const lowercaseEmail = email.toLowerCase();
+    const lowercaseEmail = email.toLowerCase().trim();
+
+    const existing = await pool.query(
+      "SELECT id FROM users WHERE LOWER(email) = $1",
+      [lowercaseEmail]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: "Bu e-posta adresiyle zaten bir hesap mevcut." });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const result = await pool.query(
-      "INSERT INTO users (email, username, password) VALUES ($1,$2,$3) RETURNING id",
-      [lowercaseEmail, username, hashedPassword]
+      `INSERT INTO users (email, password_hash, password, name, author_name, username)
+       VALUES ($1, $2, $2, $3, $3, $3)
+       RETURNING id, email, name, author_name, username, avatar_url, bio, role`,
+      [lowercaseEmail, hashedPassword, displayName]
     );
 
-    const { accessToken, refreshToken } = generateTokens(result.rows[0].id);
+    const newUser = result.rows[0];
+    const { accessToken, refreshToken } = generateTokens(newUser);
 
     res.status(201).json({
       user: {
-        id: result.rows[0].id,
-        email: lowercaseEmail,
-        username
+        id: newUser.id,
+        email: newUser.email,
+        username: newUser.author_name || newUser.username || displayName,
+        name: newUser.name || displayName,
+        authorName: newUser.author_name || displayName,
+        avatarUrl: newUser.avatar_url || null,
       },
       token: accessToken,
-      refreshToken
+      refreshToken,
     });
   } catch (err) {
-    console.error(err);
+    console.error("WEB REGISTER ERROR:", err);
     if (err.code === "23505") {
       return res.status(409).json({ error: "Bu e-posta veya kullanıcı adı zaten kullanımda." });
     }
@@ -73,8 +97,7 @@ router.post("/register", authLimiter, async (req, res) => {
   }
 });
 
-/* LOGIN */
-
+/* LOGIN (Hem Web hem Mobil hesaplarını kabul eder) */
 router.post("/login", authLimiter, async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -83,39 +106,45 @@ router.post("/login", authLimiter, async (req, res) => {
       return res.status(400).json({ error: "E-posta ve şifre zorunludur." });
     }
 
-    const lowercaseEmail = email.toLowerCase();
+    const lowercaseEmail = email.toLowerCase().trim();
 
     const result = await pool.query(
-      "SELECT * FROM users WHERE email=$1",
+      "SELECT * FROM users WHERE LOWER(email) = $1",
       [lowercaseEmail]
     );
 
     const user = result.rows[0];
-
-    // Ortak hata mesajı kullanıyoruz.
     if (!user) {
       return res.status(401).json({ error: "Geçersiz e-posta veya şifre." });
     }
 
-    const valid = await bcrypt.compare(password, user.password);
+    const storedHash = user.password_hash || user.password;
+    if (!storedHash) {
+      return res.status(401).json({ error: "Geçersiz e-posta veya şifre." });
+    }
 
+    const valid = await bcrypt.compare(password, storedHash);
     if (!valid) {
       return res.status(401).json({ error: "Geçersiz e-posta veya şifre." });
     }
 
-    const { accessToken, refreshToken } = generateTokens(user.id);
+    const displayName = user.author_name || user.username || user.name || "Okur";
+    const { accessToken, refreshToken } = generateTokens(user);
 
     res.json({
       user: {
         id: user.id,
         email: user.email,
-        username: user.username
+        username: displayName,
+        name: user.name || displayName,
+        authorName: displayName,
+        avatarUrl: user.avatar_url || null,
       },
       token: accessToken,
-      refreshToken
+      refreshToken,
     });
   } catch (err) {
-    console.error(err);
+    console.error("WEB LOGIN ERROR:", err);
     res.status(500).json({ error: "Giriş işlemi başarısız oldu." });
   }
 });
@@ -128,8 +157,8 @@ router.post("/refresh", async (req, res) => {
       return res.status(400).json({ error: "Refresh token zorunludur." });
     }
 
-    const refreshSecret = process.env.JWT_REFRESH_SECRET || (process.env.JWT_SECRET + "_refresh");
-    
+    const refreshSecret = process.env.JWT_REFRESH_SECRET || getJwtSecret() + "_refresh";
+
     let decoded;
     try {
       decoded = jwt.verify(refreshToken, refreshSecret);
@@ -138,11 +167,13 @@ router.post("/refresh", async (req, res) => {
       return res.status(401).json({ error: "Geçersiz veya süresi dolmuş refresh token." });
     }
 
-    const tokens = generateTokens(decoded.id);
+    const userRes = await pool.query("SELECT * FROM users WHERE id = $1", [decoded.id]);
+    const user = userRes.rows[0] || { id: decoded.id };
+    const tokens = generateTokens(user);
 
     res.json({
       token: tokens.accessToken,
-      refreshToken: tokens.refreshToken
+      refreshToken: tokens.refreshToken,
     });
   } catch (err) {
     console.error("REFRESH ERROR:", err);

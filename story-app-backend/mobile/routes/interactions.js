@@ -204,12 +204,28 @@ router.post('/stories/:id/comments', requireAuth, async (req, res) => {
 
     const pIndex = paragraphIndex !== undefined ? parseInt(paragraphIndex, 10) : 0;
     const pId = parentId ? parseInt(parentId, 10) : null;
+    const chNum = chapterNumber || 1;
+
+    // Web uyumluluğu için chapter_id ve username bilgisini de doldur
+    let resolvedChapterId = null;
+    try {
+      const chLookup = await pool.query(
+        `SELECT id FROM chapters
+         WHERE (story_id = $1 OR book_id = $1)
+           AND COALESCE(chapter_number, order_number, 1) = $2
+         LIMIT 1`,
+        [storyId, chNum]
+      );
+      if (chLookup.rows.length > 0) {
+        resolvedChapterId = chLookup.rows[0].id;
+      }
+    } catch {}
 
     const result = await pool.query(
-      `INSERT INTO comments (user_id, story_id, chapter_number, paragraph_index, parent_id, text)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO comments (user_id, story_id, chapter_number, chapter_id, paragraph_index, parent_id, text, content, username)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)
        RETURNING *;`,
-      [userId, storyId, chapterNumber || 1, pIndex, pId, text.trim()]
+      [userId, storyId, chNum, resolvedChapterId, pIndex, pId, text.trim(), req.user.authorName || 'Okur']
     );
 
     const newComment = result.rows[0];

@@ -33,18 +33,18 @@ function isProfane(text) {
   return STRICT_PROFANITY_PATTERNS.some((pat) => pat.test(normalized));
 }
 
-// Yorum ekle
+// Yorum ekle (hem Web hem Mobil yorum alanlarını doldurur -> iki tarafta da anında görünür)
 router.post("/", authMiddleware, async (req, res) => {
   try {
-    const { chapter_id, paragraph_index, username, content, parent_id } = req.body;
+    const { chapter_id, paragraph_index, username, content, text, parent_id } = req.body;
     const user_id = req.user.id;
+    const commentText = (content || text || "").trim();
 
-    if (!content || !content.trim()) {
+    if (!commentText) {
       return res.status(400).json({ message: "Yorum içeriği boş olamaz" });
     }
 
-    // Küfür & Nefret Söylemi Filtresi
-    if (isProfane(content)) {
+    if (isProfane(commentText)) {
       return res.status(400).json({
         message: "Yorumunuz topluluk kurallarına aykırı uygunsuz ifadeler içeriyor.",
       });
@@ -52,14 +52,53 @@ router.post("/", authMiddleware, async (req, res) => {
 
     let authorName = username;
     if (!authorName) {
-      const uRes = await pool.query("SELECT username FROM users WHERE id = $1", [user_id]);
-      authorName = uRes.rows[0]?.username || "Okur";
+      const uRes = await pool.query(
+        "SELECT COALESCE(author_name, username, name, 'Okur') AS display_name FROM users WHERE id = $1",
+        [user_id]
+      );
+      authorName = uRes.rows[0]?.display_name || "Okur";
+    }
+
+    // Bölüm bilgisinden story_id ve chapter_number değerlerini çöz
+    let storyId = null;
+    let chapterNumber = 1;
+    if (chapter_id) {
+      const chRes = await pool.query(
+        `SELECT COALESCE(story_id, book_id) AS story_id,
+                COALESCE(chapter_number, order_number, 1) AS chapter_number
+         FROM chapters WHERE id = $1`,
+        [chapter_id]
+      );
+      if (chRes.rows.length > 0) {
+        storyId = chRes.rows[0].story_id;
+        chapterNumber = chRes.rows[0].chapter_number;
+      }
     }
 
     const result = await pool.query(
-      `INSERT INTO comments (chapter_id, paragraph_index, user_id, username, content, parent_id)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [chapter_id, Number(paragraph_index) || 0, user_id, authorName, content.trim(), parent_id ? Number(parent_id) : null]
+      `INSERT INTO comments (
+         user_id, story_id, chapter_number, chapter_id,
+         paragraph_index, text, content, username, parent_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
+       RETURNING
+         id, user_id, story_id, chapter_number, chapter_id,
+         COALESCE(paragraph_index, 0) AS paragraph_index,
+         text,
+         COALESCE(content, text) AS content,
+         username,
+         parent_id,
+         created_at`,
+      [
+        user_id,
+        storyId,
+        chapterNumber,
+        chapter_id || null,
+        Number(paragraph_index) || 0,
+        commentText,
+        authorName,
+        parent_id ? Number(parent_id) : null,
+      ]
     );
     res.json(result.rows[0]);
   } catch (err) {
@@ -68,14 +107,63 @@ router.post("/", authMiddleware, async (req, res) => {
   }
 });
 
-// Bölümün yorumlarını getir
+// Bölümün yorumlarını getir (hem Web'den hem Mobil'den yazılan yorumları eksiksiz getirir)
 router.get("/chapter/:chapter_id", async (req, res) => {
   try {
     const { chapter_id } = req.params;
-    const result = await pool.query(
-      `SELECT * FROM comments WHERE chapter_id = $1 ORDER BY created_at ASC`,
+
+    const chRes = await pool.query(
+      `SELECT COALESCE(story_id, book_id) AS story_id,
+              COALESCE(chapter_number, order_number, 1) AS chapter_number
+       FROM chapters WHERE id = $1`,
       [chapter_id]
     );
+
+    let result;
+    if (chRes.rows.length > 0 && chRes.rows[0].story_id) {
+      const { story_id, chapter_number } = chRes.rows[0];
+      result = await pool.query(
+        `SELECT
+           c.id,
+           c.user_id,
+           c.story_id,
+           c.chapter_number,
+           COALESCE(c.chapter_id, $1::int) AS chapter_id,
+           COALESCE(c.paragraph_index, 0) AS paragraph_index,
+           COALESCE(c.content, c.text) AS content,
+           COALESCE(c.text, c.content) AS text,
+           COALESCE(u.author_name, u.username, c.username, 'Okur') AS username,
+           c.parent_id,
+           c.created_at
+         FROM comments c
+         LEFT JOIN users u ON c.user_id = u.id
+         WHERE c.chapter_id = $1
+            OR (c.story_id = $2 AND c.chapter_number = $3)
+         ORDER BY c.created_at ASC`,
+        [chapter_id, story_id, chapter_number]
+      );
+    } else {
+      result = await pool.query(
+        `SELECT
+           c.id,
+           c.user_id,
+           c.story_id,
+           c.chapter_number,
+           c.chapter_id,
+           COALESCE(c.paragraph_index, 0) AS paragraph_index,
+           COALESCE(c.content, c.text) AS content,
+           COALESCE(c.text, c.content) AS text,
+           COALESCE(u.author_name, u.username, c.username, 'Okur') AS username,
+           c.parent_id,
+           c.created_at
+         FROM comments c
+         LEFT JOIN users u ON c.user_id = u.id
+         WHERE c.chapter_id = $1
+         ORDER BY c.created_at ASC`,
+        [chapter_id]
+      );
+    }
+
     res.json(result.rows);
   } catch (err) {
     console.error("GET COMMENTS ERROR:", err);

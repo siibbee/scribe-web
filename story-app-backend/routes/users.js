@@ -5,15 +5,22 @@ const router = express.Router();
 
 router.get("/", async (req, res, next) => {
   try {
-    let queryText = "SELECT id, username FROM users ORDER BY username ASC";
+    let queryText = `
+      SELECT id, COALESCE(author_name, username, name, 'Yazar') AS username, avatar_url
+      FROM users
+      ORDER BY COALESCE(author_name, username, name, 'Yazar') ASC
+    `;
     if (req.query.has_book === "true") {
       queryText = `
-        SELECT u.id, u.username,
-               COUNT(b.id)::int as book_count
-        FROM users u 
-        JOIN books b ON u.id = b.author_id 
-        GROUP BY u.id, u.username
-        ORDER BY book_count DESC, u.username ASC
+        SELECT u.id,
+               COALESCE(u.author_name, u.username, u.name, 'Yazar') AS username,
+               u.avatar_url,
+               COUNT(s.id)::int AS book_count
+        FROM users u
+        JOIN stories s ON u.id = s.author_id
+        WHERE COALESCE(s.is_published, true) = true
+        GROUP BY u.id, u.author_name, u.username, u.name, u.avatar_url
+        ORDER BY book_count DESC, username ASC
       `;
     }
     const result = await pool.query(queryText);
@@ -28,7 +35,8 @@ router.get("/:id", async (req, res, next) => {
     const { id } = req.params;
 
     const result = await pool.query(
-      "SELECT id, username FROM users WHERE id = $1",
+      `SELECT id, COALESCE(author_name, username, name, 'Yazar') AS username, avatar_url, bio
+       FROM users WHERE id = $1`,
       [id]
     );
 

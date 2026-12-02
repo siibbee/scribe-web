@@ -76,10 +76,10 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
       finalNum = (maxRes.rows[0].max_num || 0) + 1;
     }
 
-    // Bölümü kaydet
+    // Bölümü kaydet (Web uyumlu book_id ve order_number ile)
     const chRes = await pool.query(
-      `INSERT INTO chapters (story_id, chapter_number, title, content)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content)
+       VALUES ($1, $1, $2, $2, $3, $4)
        RETURNING *;`,
       [storyId, finalNum, title.trim(), content.trim()]
     );

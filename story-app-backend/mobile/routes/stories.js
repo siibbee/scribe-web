@@ -245,10 +245,14 @@ router.post('/', requireAuth, async (req, res) => {
     const publishedBool = isPublished !== false;
     const badgeText = publishedBool ? 'Yeni Yayınlandı ✨' : 'Taslak 📝';
 
-    // Hikayeyi Ekle
+    // Hikayeyi Ekle (Web uyumlu category/cover_url/description/status alanlarını da doldur)
     const storyRes = await pool.query(
-      `INSERT INTO stories (title, author_id, author_name, genre, cover_image, summary, read_time, badge, is_published)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO stories (
+         title, author_id, author_name, genre, category,
+         cover_image, cover_url, summary, description,
+         read_time, badge, status, is_published
+       )
+       VALUES ($1, $2, $3, $4, $4, $5, $5, $6, $6, $7, $8, $9, $10)
        RETURNING *;`,
       [
         title.trim(),
@@ -259,21 +263,23 @@ router.post('/', requireAuth, async (req, res) => {
         summary.trim(),
         readTime || '5 dk',
         badgeText,
+        publishedBool ? 'active' : 'draft',
         publishedBool,
       ]
     );
 
     const newStory = storyRes.rows[0];
 
-    // İlk bölüm verildiyse bölümü de ekle
+    // İlk bölüm verildiyse bölümü de ekle (Web uyumlu book_id ve order_number ile)
     if (initialChapterTitle && initialChapterContent) {
       await pool.query(
-        `INSERT INTO chapters (story_id, chapter_number, title, content)
-         VALUES ($1, 1, $2, $3);`,
+        `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content)
+         VALUES ($1, $1, 1, 1, $2, $3);`,
         [newStory.id, initialChapterTitle.trim(), initialChapterContent.trim()]
       );
     }
 
+    invalidateStoriesCache();
     res.status(201).json({
       message: publishedBool ? 'Kitap başarıyla yayınlandı!' : 'Taslak başarıyla kaydedildi!',
       story: {
@@ -343,6 +349,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       [title, genre, summary, readTime, coverImage, isPublished, id]
     );
 
+    invalidateStoriesCache();
     res.json({ message: 'Kitap güncellendi!', story: updated.rows[0] });
   } catch (err) {
     console.error('Kitap güncelleme hatası:', err);

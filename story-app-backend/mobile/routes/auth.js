@@ -85,8 +85,8 @@ router.post('/register', async (req, res) => {
     const finalName = name?.trim() || finalAuthorName;
 
     const result = await pool.query(
-      `INSERT INTO users (email, password_hash, name, author_name)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO users (email, password_hash, password, name, author_name, username)
+       VALUES ($1, $2, $2, $3, $4, $4)
        RETURNING id, email, name, author_name, avatar_url, bio, created_at;`,
       [cleanEmail, passwordHash, finalName, finalAuthorName]
     );
@@ -153,7 +153,8 @@ router.post('/login', async (req, res) => {
     }
 
     const user = userResult.rows[0];
-    const isMatch = await bcrypt.compare(password, user.password_hash);
+    const storedHash = user.password_hash || user.password;
+    const isMatch = storedHash ? await bcrypt.compare(password, storedHash) : false;
     if (!isMatch) {
       return res.status(401).json({
         error: 'Girdiğiniz şifre yanlış. Lütfen şifrenizi kontrol edip tekrar deneyin.',
@@ -274,8 +275,8 @@ router.post('/google', async (req, res) => {
       const passwordHash = await bcrypt.hash(randomSecret, 10);
 
       const inserted = await pool.query(
-        `INSERT INTO users (email, password_hash, name, author_name, avatar_url)
-         VALUES ($1, $2, $3, $4, $5)
+        `INSERT INTO users (email, password_hash, password, name, author_name, username, avatar_url)
+         VALUES ($1, $2, $2, $3, $4, $4, $5)
          RETURNING id, email, name, author_name, avatar_url, bio, role, created_at;`,
         [cleanEmail, passwordHash, googleDisplayName, googleDisplayName, googleAvatar]
       );
