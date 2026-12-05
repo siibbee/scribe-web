@@ -1,0 +1,66 @@
+/* src/components/googlePlayBadge.css — Scribe Editöryal Google Play İndirme Rozeti */
+
+.gplay-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 18px 9px 14px;
+  border-radius: 15px;
+  background: #1E1511;
+  color: #FAF6F0;
+  text-decoration: none;
+  border: 1px solid rgba(250, 246, 240, 0.24);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+  cursor: pointer;
+  line-height: 1.1;
+}
+
+.gplay-badge:hover {
+  background: #2C1F19;
+  border-color: rgba(250, 246, 240, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  color: #FFFFFF;
+}
+
+.gplay-icon {
+  flex-shrink: 0;
+  display: block;
+}
+
+.gplay-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+}
+
+.gplay-eyebrow {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+  color: #D9C8BC;
+  text-transform: uppercase;
+}
+
+.gplay-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+  color: #FAF6F0;
+  white-space: nowrap;
+}
+
+/* Footer içi varyasyon */
+.gplay-badge--footer {
+  margin-top: 24px;
+  background: rgba(30, 21, 17, 0.85);
+  border-color: rgba(250, 246, 240, 0.3);
+}
+
+.gplay-badge--footer:hover {
+  background: #1E1511;
+  border-color: #F6E6DC;
+}

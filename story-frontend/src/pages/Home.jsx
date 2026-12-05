@@ -4,6 +4,7 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { getAllBooks, getLatestChapters, getActiveAuthors } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer.jsx";
+import GooglePlayBadge from "../components/GooglePlayBadge.jsx";
 import "./home.css";
 
 const CATEGORY_ITEMS = [
@@ -208,6 +209,8 @@ export default function Home() {
                     Kütüphaneyi Keşfet
                   </button>
                 )}
+
+                <GooglePlayBadge variant="hero" />
               </div>
             </div>
 
