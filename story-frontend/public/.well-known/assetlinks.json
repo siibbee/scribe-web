@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.scribeapp.reader",
+      "sha256_cert_fingerprints": [
+        "40:35:3A:44:36:4E:9F:E0:4E:A7:35:0F:1F:51:73:05:94:20:72:1D:02:A6:8B:6A:E4:E7:AA:AF:DD:82:AD:7D"
+      ]
+    }
+  }
+]
