@@ -1,12 +1,19 @@
 import "./googlePlayBadge.css";
 
-export const GOOGLE_PLAY_URL =
+export const GOOGLE_PLAY_BASE_URL =
   "https://play.google.com/store/apps/details?id=com.scribeapp.reader";
+
+export function getGooglePlayUrl(campaign = "hero") {
+  const referrer = encodeURIComponent(
+    `utm_source=scribetr&utm_medium=website&utm_campaign=${campaign}`
+  );
+  return `${GOOGLE_PLAY_BASE_URL}&referrer=${referrer}`;
+}
 
 export default function GooglePlayBadge({ variant = "hero" }) {
   return (
     <a
-      href={GOOGLE_PLAY_URL}
+      href={getGooglePlayUrl(variant)}
       target="_blank"
       rel="noopener noreferrer"
       className={`gplay-badge gplay-badge--${variant}`}
