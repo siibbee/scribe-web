@@ -52,7 +52,11 @@ export default function Register() {
       navigate("/");
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.message || "Kayıt başarısız oldu");
+      setError(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Kayıt başarısız oldu"
+      );
     } finally {
       setLoading(false);
     }

@@ -243,7 +243,7 @@ export default function Navbar() {
               <span className="nav-monogram-letter">S.</span>
             </div>
             <div>
-              <span className="side-brand-eyebrow">EDİTÖRYAL PLATFORM</span>
+              <span className="side-brand-eyebrow">SCRIBE DÜNYASI</span>
               <div className="side-logo">Scribe</div>
             </div>
           </div>

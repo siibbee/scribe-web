@@ -43,7 +43,11 @@ export default function Login() {
       navigate(redirectTarget);
     } catch (err) {
       console.error(err);
-      setError("Email veya şifre hatalı.");
+      setError(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Email veya şifre hatalı."
+      );
     }
 
     setLoading(false);
@@ -55,7 +59,7 @@ export default function Login() {
         <div className="auth-box">
           <div className="auth-brand-head" onClick={() => navigate("/")}>
             <div className="auth-monogram">S.</div>
-            <span className="auth-eyebrow">SCRIBE EDİTÖRYAL DÜNYASI</span>
+            <span className="auth-eyebrow">SCRIBE DÜNYASI</span>
           </div>
 
           <h1>Hoş Geldiniz</h1>
