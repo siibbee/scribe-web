@@ -16,6 +16,7 @@ router.invalidateStoriesCache = invalidateStoriesCache;
 
 // Okunma sayısı kolonunu garantiye al
 pool.query('ALTER TABLE stories ADD COLUMN IF NOT EXISTS reads_count INTEGER DEFAULT 0;').catch(() => {});
+pool.query('ALTER TABLE stories ADD COLUMN IF NOT EXISTS read_count INTEGER DEFAULT 0;').catch(() => {});
 
 // 1. TÜM HİKAYELERİ LİSTELE (Filtreleme & Arama Desteği ile)
 router.get('/', optionalAuth, async (req, res) => {
@@ -47,7 +48,7 @@ router.get('/', optionalAuth, async (req, res) => {
         (SELECT COUNT(*)::int FROM saved_books WHERE story_id = s.id) AS saves_count,
         (SELECT COUNT(*)::int FROM comments WHERE story_id = s.id) AS comments_count,
         (SELECT COUNT(*)::int FROM chapters WHERE story_id = s.id) AS chapters_count,
-        GREATEST(COALESCE(s.reads_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count,
+        GREATEST(COALESCE(s.reads_count, 0), COALESCE(s.read_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count,
         ${currentUserId ? `EXISTS(SELECT 1 FROM likes WHERE story_id = s.id AND user_id = ${currentUserId})` : 'false'} AS "isLiked",
         ${currentUserId ? `EXISTS(SELECT 1 FROM saved_books WHERE story_id = s.id AND user_id = ${currentUserId})` : 'false'} AS "isSaved"
       FROM stories s
@@ -153,7 +154,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
         (SELECT COUNT(*)::int FROM likes WHERE story_id = s.id) AS likes_count,
         (SELECT COUNT(*)::int FROM saved_books WHERE story_id = s.id) AS saves_count,
         (SELECT COUNT(*)::int FROM comments WHERE story_id = s.id) AS comments_count,
-        GREATEST(COALESCE(s.reads_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count,
+        GREATEST(COALESCE(s.reads_count, 0), COALESCE(s.read_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count,
         ${currentUserId ? `EXISTS(SELECT 1 FROM likes WHERE story_id = s.id AND user_id = ${currentUserId})` : 'false'} AS "isLiked",
         ${currentUserId ? `EXISTS(SELECT 1 FROM saved_books WHERE story_id = s.id AND user_id = ${currentUserId})` : 'false'} AS "isSaved"
       FROM stories s

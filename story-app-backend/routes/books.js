@@ -1,7 +1,9 @@
 import express from "express";
+import jwt from "jsonwebtoken";
 import pool from "../db.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import mobileStoriesRouter from "../mobile/routes/stories.js";
+import readTracker from "../mobile/utils/readTracker.js";
 
 const router = express.Router();
 
@@ -231,40 +233,62 @@ router.delete("/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// Kitap okunma sayısını artır (Her bölüm sadece 1 kez sayılır, hem Web hem Mobil sayacı güncellenir)
+// Kitap okunma sayısını artır (Her kullanıcı her bölümü Web + Mobil ortak olarak yalnızca 1 kez sayar)
 router.post("/:id/read", async (req, res) => {
   try {
     const { id } = req.params;
-    const { chapter_id, user_id } = req.body || {};
+    const { chapter_id, chapter_number, user_id } = req.body || {};
 
-    if (chapter_id && user_id) {
+    // Öncelik doğrulanmış JWT token'daki kullanıcı ID'sinde; yoksa gövdedeki user_id
+    let resolvedUserId = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
       try {
-        const check = await pool.query(
-          "INSERT INTO user_chapter_reads (user_id, chapter_id) VALUES ($1, $2) ON CONFLICT (user_id, chapter_id) DO NOTHING RETURNING id",
-          [Number(user_id), Number(chapter_id)]
+        const decoded = jwt.verify(
+          authHeader.split(" ")[1],
+          process.env.JWT_SECRET || "storyflow_super_secret_jwt_key_2025"
         );
-        if (check.rows.length === 0) {
-          return res.json({ message: "Bu bölüm daha önce sayıldı", alreadyRead: true });
-        }
+        if (decoded?.id) resolvedUserId = decoded.id;
       } catch {
-        // user_chapter_reads tablosu yoksa sayaç güncellemeye devam et
+        // Token yoksa veya süresi dolmuşsa fallback'e düş
+      }
+    }
+    if (!resolvedUserId && user_id) {
+      resolvedUserId = user_id;
+    }
+
+    // chapter_id geldiyse gerçek chapter_number'ı chapters tablosundan al (Mobil ile birebir eşleşsin)
+    let resolvedChapterNumber = parseInt(chapter_number, 10) || 1;
+    if (chapter_id) {
+      const chRes = await pool.query(
+        "SELECT COALESCE(chapter_number, order_number, 1)::int AS ch_num FROM chapters WHERE id = $1",
+        [chapter_id]
+      );
+      if (chRes.rows.length > 0 && chRes.rows[0].ch_num) {
+        resolvedChapterNumber = chRes.rows[0].ch_num;
       }
     }
 
-    const result = await pool.query(
-      `UPDATE stories
-       SET reads_count = GREATEST(COALESCE(reads_count, 0), COALESCE(read_count, 0)) + 1,
-           read_count = GREATEST(COALESCE(reads_count, 0), COALESCE(read_count, 0)) + 1
-       WHERE id = $1
-       RETURNING id, reads_count AS read_count`,
-      [id]
-    );
-    if (result.rows.length === 0) {
+    const readRes = await readTracker.recordUniqueChapterRead(pool, {
+      storyId: id,
+      chapterNumber: resolvedChapterNumber,
+      userId: resolvedUserId,
+      ip: req.ip,
+    });
+
+    if (!readRes.found) {
       return res.status(404).json({ message: "Kitap bulunamadı" });
     }
 
-    invalidateMobileCache();
-    res.json({ message: "Okunma sayısı artırıldı", read_count: result.rows[0].read_count });
+    if (readRes.incremented) {
+      invalidateMobileCache();
+    }
+
+    res.json({
+      message: readRes.alreadyRead ? "Bu bölüm daha önce sayıldı" : "Okunma sayısı artırıldı",
+      alreadyRead: readRes.alreadyRead,
+      read_count: readRes.readCount,
+    });
   } catch (error) {
     console.error("INCREMENT READ COUNT ERROR:", error);
     res.status(500).json({ message: "Okunma sayısı artırılamadı" });

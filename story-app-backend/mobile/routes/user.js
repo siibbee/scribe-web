@@ -1,6 +1,8 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth } = require('../middleware/auth');
+const { recordUniqueChapterRead } = require('../utils/readTracker');
+const storiesRouter = require('./stories');
 
 const router = express.Router();
 
@@ -8,6 +10,7 @@ const router = express.Router();
 pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;').catch(() => {});
 pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT;').catch(() => {});
 pool.query('ALTER TABLE stories ADD COLUMN IF NOT EXISTS reads_count INTEGER DEFAULT 0;').catch(() => {});
+pool.query('ALTER TABLE stories ADD COLUMN IF NOT EXISTS read_count INTEGER DEFAULT 0;').catch(() => {});
 
 // 1. KULLANICININ KAYDETTİĞİ KİTAPLAR (KİTAPLIĞIM)
 router.get('/saved', requireAuth, async (req, res) => {
@@ -79,7 +82,7 @@ router.get('/written', requireAuth, async (req, res) => {
         s.created_at,
         (SELECT COUNT(*)::int FROM likes WHERE story_id = s.id) AS likes_count,
         (SELECT COUNT(*)::int FROM comments WHERE story_id = s.id) AS comments_count,
-        GREATEST(COALESCE(s.reads_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count
+        GREATEST(COALESCE(s.reads_count, 0), COALESCE(s.read_count, 0), (SELECT COUNT(*)::int FROM reading_history WHERE story_id = s.id)) AS reads_count
       FROM stories s
       WHERE s.author_id = $1
       ORDER BY s.created_at DESC`,
@@ -205,13 +208,7 @@ router.post('/last-read', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'storyId zorunludur.' });
     }
 
-    const nextChapter = chapterNumber || 1;
-    const prevRes = await pool.query(
-      'SELECT last_chapter_number FROM reading_history WHERE user_id = $1 AND story_id = $2',
-      [userId, storyId]
-    );
-    const shouldIncrementRead =
-      prevRes.rows.length === 0 || prevRes.rows[0].last_chapter_number !== nextChapter;
+    const nextChapter = Math.max(1, parseInt(chapterNumber, 10) || 1);
 
     await pool.query(
       `INSERT INTO reading_history (user_id, story_id, last_chapter_number, progress_percent, updated_at)
@@ -224,14 +221,25 @@ router.post('/last-read', requireAuth, async (req, res) => {
       [userId, storyId, nextChapter, progressPercent || 0]
     );
 
-    if (shouldIncrementRead) {
-      await pool.query(
-        'UPDATE stories SET reads_count = COALESCE(reads_count, 0) + 1 WHERE id = $1',
-        [storyId]
-      ).catch(() => {});
+    // Her kullanıcı her bölümü Web + Mobil ortak olarak yalnızca 1 kez okunma sayısına ekler
+    const readRes = await recordUniqueChapterRead(pool, {
+      storyId,
+      chapterNumber: nextChapter,
+      userId,
+      ip: req.ip,
+    });
+
+    if (readRes.incremented) {
+      try {
+        storiesRouter?.invalidateStoriesCache?.();
+      } catch {}
     }
 
-    res.json({ message: 'Okuma geçmişi kaydedildi!' });
+    res.json({
+      message: 'Okuma geçmişi kaydedildi!',
+      alreadyRead: readRes.alreadyRead,
+      readsCount: readRes.readCount,
+    });
   } catch (err) {
     console.error('Okuma geçmişi kaydetme hatası:', err);
     res.status(500).json({ error: 'Okuma geçmişi kaydedilemedi.' });
