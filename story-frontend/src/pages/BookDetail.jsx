@@ -3,7 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import {
   getBookById,
-  getChaptersByBook
+  getChaptersByBook,
+  getUserProfile,
+  toggleFollowUser
 } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer";
@@ -12,13 +14,18 @@ import "./bookDetail.css";
 export default function BookDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { requireAuth } = useContext(AuthContext);
+  const { user, requireAuth } = useContext(AuthContext);
+  const currentUser = user?.user || user;
 
   const [book, setBook] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [chaptersLoading, setChaptersLoading] = useState(false);
+
+  const [isFollowingAuthor, setIsFollowingAuthor] = useState(false);
+  const [authorFollowersCount, setAuthorFollowersCount] = useState(0);
+  const [followLoading, setFollowLoading] = useState(false);
 
   const [lastReadForBook, setLastReadForBook] = useState(null);
 
@@ -51,6 +58,46 @@ export default function BookDetail() {
       .catch(() => {})
       .finally(() => setChaptersLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!book?.author_id) return;
+    getUserProfile(book.author_id)
+      .then(({ data }) => {
+        setIsFollowingAuthor(Boolean(data?.is_following));
+        setAuthorFollowersCount(Number(data?.followers_count || 0));
+      })
+      .catch(() => {});
+  }, [book?.author_id, currentUser?.id]);
+
+  const isOwnBook = currentUser?.id && book?.author_id && String(currentUser.id) === String(book.author_id);
+
+  const handleToggleFollowAuthor = (e) => {
+    e.stopPropagation();
+    if (!book?.author_id || followLoading || isOwnBook) return;
+    requireAuth({
+      type: "read",
+      title: "Yazarı Takip Etmek İçin Giriş Yapın",
+      message: `${book.author_username || "Bu yazarı"} takip edebilmek için lütfen giriş yapın veya ücretsiz üye olun.`,
+      targetPath: `/books/${id}`,
+      onAuthorized: async () => {
+        setFollowLoading(true);
+        const prev = isFollowingAuthor;
+        const prevCount = authorFollowersCount;
+        setIsFollowingAuthor(!prev);
+        setAuthorFollowersCount(prev ? Math.max(0, prevCount - 1) : prevCount + 1);
+        try {
+          const { data } = await toggleFollowUser(book.author_id);
+          setIsFollowingAuthor(Boolean(data.is_following));
+          setAuthorFollowersCount(Number(data.followers_count || 0));
+        } catch {
+          setIsFollowingAuthor(prev);
+          setAuthorFollowersCount(prevCount);
+        } finally {
+          setFollowLoading(false);
+        }
+      },
+    });
+  };
 
   const handleReadChapter = (chapter) => {
     const chapterId = typeof chapter === "object" ? chapter.id : chapter;
@@ -127,21 +174,36 @@ export default function BookDetail() {
 
             <h1 className="bd-title">{book.title}</h1>
 
-            {/* Yazar Profil Kartı */}
+            {/* Yazar Profil Kartı + Takip Et */}
             {book.author_username && (
-              <div
-                className={`bd-author-chip ${book.author_id ? "clickable" : ""}`}
-                onClick={() => book.author_id && navigate(`/author/${book.author_id}`)}
-                title={book.author_id ? `${book.author_username} profilini gör` : undefined}
-              >
-                <div className="bd-author-ring">
-                  <div className="bd-author-avatar">{authorInitial}</div>
+              <div className="bd-author-row">
+                <div
+                  className={`bd-author-chip ${book.author_id ? "clickable" : ""}`}
+                  onClick={() => book.author_id && navigate(`/author/${book.author_id}`)}
+                  title={book.author_id ? `${book.author_username} profilini gör` : undefined}
+                >
+                  <div className="bd-author-ring">
+                    <div className="bd-author-avatar">{authorInitial}</div>
+                  </div>
+                  <div className="bd-author-text">
+                    <span className="bd-author-label">
+                      YAZAR{authorFollowersCount > 0 ? ` • ${authorFollowersCount} TAKİPÇİ` : ""}
+                    </span>
+                    <span className="bd-author-name">{book.author_username}</span>
+                  </div>
+                  {book.author_id && <span className="bd-author-arrow">Profili Gör →</span>}
                 </div>
-                <div className="bd-author-text">
-                  <span className="bd-author-label">YAZAR</span>
-                  <span className="bd-author-name">{book.author_username}</span>
-                </div>
-                {book.author_id && <span className="bd-author-arrow">Profili Gör →</span>}
+
+                {book.author_id && !isOwnBook && (
+                  <button
+                    type="button"
+                    className={`bd-follow-btn ${isFollowingAuthor ? "following" : ""}`}
+                    onClick={handleToggleFollowAuthor}
+                    disabled={followLoading}
+                  >
+                    {isFollowingAuthor ? "✓ Takip Ediliyor" : "+ Takip Et"}
+                  </button>
+                )}
               </div>
             )}
 

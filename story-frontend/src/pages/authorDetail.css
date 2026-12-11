@@ -109,6 +109,50 @@
   font-weight: 800;
 }
 
+.author-detail-bio {
+  max-width: 540px;
+  margin: -4px 0 18px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: rgba(250, 246, 240, 0.88);
+}
+
+.author-follow-btn {
+  margin-top: 20px;
+  padding: 10px 26px;
+  border-radius: 999px;
+  border: 1.5px solid #FAF6F0;
+  background: #FAF6F0;
+  color: #9E3E28;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 6px 18px rgba(24, 18, 15, 0.18);
+}
+
+.author-follow-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #FFFFFF;
+}
+
+.author-follow-btn.following {
+  background: rgba(250, 246, 240, 0.14);
+  color: #FAF6F0;
+  border-color: rgba(250, 246, 240, 0.55);
+  box-shadow: none;
+}
+
+.author-follow-btn.following:hover:not(:disabled) {
+  background: rgba(250, 246, 240, 0.24);
+}
+
+.author-follow-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .author-books-section-head {
   margin-bottom: 22px;
 }

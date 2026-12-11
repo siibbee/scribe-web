@@ -1022,3 +1022,134 @@
   }
   .profile-book-cover { height: 190px; }
 }
+
+
+/* ── Takipçi & Takip Edilenler (Web + Mobil Ortak) ── */
+.profile-stat-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.profile-stat-btn:hover {
+  color: var(--primary-color);
+}
+
+.follow-users-section {
+  width: 100%;
+}
+
+.follow-users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+
+.follow-user-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 14px rgba(30, 21, 17, 0.04);
+  flex-wrap: wrap;
+}
+
+.follow-user-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.follow-user-left.clickable {
+  cursor: pointer;
+}
+
+.follow-user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #9E3E28;
+  color: #FAF6F0;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.follow-user-info h4 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.follow-user-info span {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.follow-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.follow-profile-view-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.follow-profile-view-btn:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.follow-toggle-btn {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary-color);
+  background: var(--primary-color);
+  color: #FAF6F0;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.follow-toggle-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.follow-toggle-btn.following {
+  background: var(--bg-selected, #F6E6DC);
+  color: var(--primary-color);
+  border-color: rgba(158, 62, 40, 0.35);
+}
+
+.follow-toggle-btn.following:hover:not(:disabled) {
+  background: #EED7C8;
+}
+
+.follow-toggle-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

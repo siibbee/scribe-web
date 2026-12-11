@@ -8,6 +8,9 @@ import {
   uploadCover,
   getChaptersByBook,
   deleteChapter,
+  getUserFollowers,
+  getUserFollowing,
+  toggleFollowUser,
 } from "../services/bookService";
 import { getBlockedUsers, unblockUser } from "../utils/moderation";
 import { getCoverUrl } from "../utils/coverHelper";
@@ -41,6 +44,12 @@ export default function Profile() {
 
   // Engellenen kullanıcılar
   const [blockedList, setBlockedList] = useState([]);
+
+  // Takipçiler ve Takip Edilenler (Web + Mobil ortak)
+  const [followingList, setFollowingList] = useState([]);
+  const [followersList, setFollowersList] = useState([]);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followBusyIds, setFollowBusyIds] = useState({});
 
   // Kitap düzenleme durumu
   const [editModalBook, setEditModalBook]       = useState(null);
@@ -79,6 +88,54 @@ export default function Profile() {
       .catch(() => setError("Kitaplar yüklenemedi."))
       .finally(() => setLoading(false));
   }, [currentUser?.id]);
+
+  const loadFollowLists = () => {
+    if (!currentUser?.id) return;
+    setFollowLoading(true);
+    Promise.all([
+      getUserFollowing(currentUser.id).catch(() => ({ data: [] })),
+      getUserFollowers(currentUser.id).catch(() => ({ data: [] })),
+    ])
+      .then(([followingRes, followersRes]) => {
+        setFollowingList(Array.isArray(followingRes.data) ? followingRes.data : []);
+        setFollowersList(Array.isArray(followersRes.data) ? followersRes.data : []);
+      })
+      .finally(() => setFollowLoading(false));
+  };
+
+  useEffect(() => {
+    loadFollowLists();
+  }, [currentUser?.id]);
+
+  const handleToggleFollowInProfile = async (targetUser) => {
+    if (!targetUser?.id || followBusyIds[targetUser.id]) return;
+    setFollowBusyIds((prev) => ({ ...prev, [targetUser.id]: true }));
+    try {
+      const { data } = await toggleFollowUser(targetUser.id);
+      const nowFollowing = Boolean(data?.is_following);
+      if (nowFollowing) {
+        setFollowingList((prev) =>
+          prev.some((u) => String(u.id) === String(targetUser.id))
+            ? prev
+            : [{ ...targetUser, is_following: true }, ...prev]
+        );
+        setFollowersList((prev) =>
+          prev.map((u) => (String(u.id) === String(targetUser.id) ? { ...u, is_following: true } : u))
+        );
+        showToast("success", `${targetUser.username} takip ediliyor.`);
+      } else {
+        setFollowingList((prev) => prev.filter((u) => String(u.id) !== String(targetUser.id)));
+        setFollowersList((prev) =>
+          prev.map((u) => (String(u.id) === String(targetUser.id) ? { ...u, is_following: false } : u))
+        );
+        showToast("success", `${targetUser.username} takipten çıkarıldı.`);
+      }
+    } catch {
+      showToast("error", "Takip işlemi gerçekleştirilemedi.");
+    } finally {
+      setFollowBusyIds((prev) => ({ ...prev, [targetUser.id]: false }));
+    }
+  };
 
   useEffect(() => {
     setBlockedList(getBlockedUsers());
@@ -283,6 +340,31 @@ export default function Profile() {
           </div>
           <div className="profile-meta">
             <h2 className="profile-username">{currentUser?.username || "Kullanıcı"}</h2>
+            <div className="profile-stats-row">
+              <button
+                type="button"
+                className="profile-stat-pill profile-stat-btn"
+                onClick={() => setActiveTab("kitaplik")}
+              >
+                <strong>{books.length}</strong> Kitap
+              </button>
+              <span className="profile-stat-dot">•</span>
+              <button
+                type="button"
+                className="profile-stat-pill profile-stat-btn"
+                onClick={() => setActiveTab("takipciler")}
+              >
+                <strong>{followersList.length}</strong> Takipçi
+              </button>
+              <span className="profile-stat-dot">•</span>
+              <button
+                type="button"
+                className="profile-stat-pill profile-stat-btn"
+                onClick={() => setActiveTab("takip")}
+              >
+                <strong>{followingList.length}</strong> Takip
+              </button>
+            </div>
           </div>
         </div>
 
@@ -293,7 +375,19 @@ export default function Profile() {
               className={`profile-tab ${activeTab === "kitaplik" ? "active" : ""}`}
               onClick={() => setActiveTab("kitaplik")}
             >
-              Kitaplığım
+              Kitaplığım ({books.length})
+            </button>
+            <button
+              className={`profile-tab ${activeTab === "takip" ? "active" : ""}`}
+              onClick={() => setActiveTab("takip")}
+            >
+              Takip Edilenler ({followingList.length})
+            </button>
+            <button
+              className={`profile-tab ${activeTab === "takipciler" ? "active" : ""}`}
+              onClick={() => setActiveTab("takipciler")}
+            >
+              Takipçiler ({followersList.length})
             </button>
             <button
               className={`profile-tab ${activeTab === "engellenenler" ? "active" : ""}`}
@@ -371,6 +465,120 @@ export default function Profile() {
                 </div>
               )}
             </>
+          )}
+
+          {activeTab === "takip" && (
+            <div className="follow-users-section">
+              {followLoading ? (
+                <div className="profile-empty"><div className="profile-spinner" /></div>
+              ) : followingList.length === 0 ? (
+                <div className="profile-empty">
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#9E3E28", marginBottom: "10px" }}>S.</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>
+                    Henüz Takip Ettiğiniz Kimse Yok
+                  </h3>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "13.5px", maxWidth: "420px", margin: "0 auto 16px" }}>
+                    Sevdiğiniz yazarları takip ettiğinizde burada listelenir ve yeni eserlerine hızlıca ulaşabilirsiniz.
+                  </p>
+                  <button
+                    type="button"
+                    className="profile-new-book-btn"
+                    onClick={() => navigate("/authors")}
+                  >
+                    Yazarları Keşfet
+                  </button>
+                </div>
+              ) : (
+                <div className="follow-users-list">
+                  {followingList.map((item) => (
+                    <div key={item.id} className="follow-user-card">
+                      <div
+                        className="follow-user-left clickable"
+                        onClick={() => navigate(`/author/${item.id}`)}
+                      >
+                        <div className="follow-user-avatar">
+                          {(item.username || "Y").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="follow-user-info">
+                          <h4>{item.username}</h4>
+                          <span>
+                            {item.book_count || 0} Kitap • {item.followers_count || 0} Takipçi
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="follow-user-actions">
+                        <button
+                          type="button"
+                          className="follow-profile-view-btn"
+                          onClick={() => navigate(`/author/${item.id}`)}
+                        >
+                          Profili Gör
+                        </button>
+                        <button
+                          type="button"
+                          className="follow-toggle-btn following"
+                          disabled={!!followBusyIds[item.id]}
+                          onClick={() => handleToggleFollowInProfile(item)}
+                        >
+                          Takibi Bırak
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "takipciler" && (
+            <div className="follow-users-section">
+              {followLoading ? (
+                <div className="profile-empty"><div className="profile-spinner" /></div>
+              ) : followersList.length === 0 ? (
+                <div className="profile-empty">
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#9E3E28", marginBottom: "10px" }}>S.</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>
+                    Henüz Takipçiniz Yok
+                  </h3>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "13.5px", maxWidth: "420px", margin: "0 auto" }}>
+                    Hikâyelerinizi paylaştıkça sizi takip eden okurlar ve yazarlar burada görünecek.
+                  </p>
+                </div>
+              ) : (
+                <div className="follow-users-list">
+                  {followersList.map((item) => (
+                    <div key={item.id} className="follow-user-card">
+                      <div
+                        className="follow-user-left clickable"
+                        onClick={() => navigate(`/author/${item.id}`)}
+                      >
+                        <div className="follow-user-avatar">
+                          {(item.username || "O").charAt(0).toUpperCase()}
+                        </div>
+                        <div className="follow-user-info">
+                          <h4>{item.username}</h4>
+                          <span>
+                            {item.book_count || 0} Kitap • {item.followers_count || 0} Takipçi
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="follow-user-actions">
+                        <button
+                          type="button"
+                          className={`follow-toggle-btn ${item.is_following ? "following" : ""}`}
+                          disabled={!!followBusyIds[item.id]}
+                          onClick={() => handleToggleFollowInProfile(item)}
+                        >
+                          {item.is_following ? "✓ Takip Ediliyor" : "+ Takip Et"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {activeTab === "engellenenler" && (

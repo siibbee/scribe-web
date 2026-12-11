@@ -1,47 +1,87 @@
-import { useEffect, useState } from "react";
-import axios from "axios";
+import { useEffect, useState, useContext } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
+import { getMyBooks, getUserProfile, toggleFollowUser } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer";
 import "./authorDetail.css";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
-
 export default function AuthorDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user, requireAuth } = useContext(AuthContext);
+  const currentUser = user?.user || user;
 
   const [author, setAuthor] = useState(null);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followLoading, setFollowLoading] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
 
     const fetchData = async () => {
+      setLoading(true);
+      setError("");
       try {
         const [authorRes, booksRes] = await Promise.all([
-          axios.get(`${API_BASE}/api/users/${id}`, { signal: controller.signal }),
-          axios.get(`${API_BASE}/api/books/my-books/${id}`, { signal: controller.signal }),
+          getUserProfile(id),
+          getMyBooks(id),
         ]);
+        if (!active) return;
 
         setAuthor(authorRes.data);
+        setIsFollowing(Boolean(authorRes.data?.is_following));
+        setFollowersCount(Number(authorRes.data?.followers_count || 0));
         setBooks(booksRes.data);
         setLoading(false);
       } catch (err) {
-        if (err.name !== "CanceledError") {
-          setError("Veriler yüklenirken hata oluştu.");
-          console.error(err);
-          setLoading(false);
-        }
+        if (!active) return;
+        setError("Veriler yüklenirken hata oluştu.");
+        console.error(err);
+        setLoading(false);
       }
     };
 
     fetchData();
 
-    return () => controller.abort();
-  }, [id]);
+    return () => {
+      active = false;
+    };
+  }, [id, currentUser?.id]);
+
+  const isOwnProfile = currentUser?.id && String(currentUser.id) === String(id);
+
+  const handleToggleFollow = () => {
+    if (followLoading || isOwnProfile) return;
+    requireAuth({
+      type: "read",
+      title: "Yazarı Takip Etmek İçin Giriş Yapın",
+      message: `${author?.username || "Bu yazarı"} takip edebilmek için lütfen giriş yapın veya ücretsiz üye olun.`,
+      targetPath: `/author/${id}`,
+      onAuthorized: async () => {
+        setFollowLoading(true);
+        const prevFollowing = isFollowing;
+        const prevCount = followersCount;
+        setIsFollowing(!prevFollowing);
+        setFollowersCount(prevFollowing ? Math.max(0, prevCount - 1) : prevCount + 1);
+        try {
+          const { data } = await toggleFollowUser(id);
+          setIsFollowing(Boolean(data.is_following));
+          setFollowersCount(Number(data.followers_count || 0));
+        } catch (err) {
+          setIsFollowing(prevFollowing);
+          setFollowersCount(prevCount);
+          console.error("Takip hatası:", err);
+        } finally {
+          setFollowLoading(false);
+        }
+      },
+    });
+  };
 
   if (loading) {
     return (
@@ -94,14 +134,28 @@ export default function AuthorDetail() {
           </div>
           <span className="author-detail-eyebrow">YAZAR</span>
           <h2>{displayName}</h2>
+          {author?.bio && <p className="author-detail-bio">{author.bio}</p>}
           <div className="author-detail-stats">
             <span className="author-stat-chip">
               <strong>{books.length}</strong> Kitap
             </span>
             <span className="author-stat-chip">
+              <strong>{followersCount}</strong> Takipçi
+            </span>
+            <span className="author-stat-chip">
               <strong>{totalReads}</strong> Okunma
             </span>
           </div>
+          {!isOwnProfile && (
+            <button
+              type="button"
+              className={`author-follow-btn ${isFollowing ? "following" : ""}`}
+              onClick={handleToggleFollow}
+              disabled={followLoading}
+            >
+              {isFollowing ? "✓ Takip Ediliyor" : "+ Takip Et"}
+            </button>
+          )}
         </div>
 
         {/* Kitaplar */}

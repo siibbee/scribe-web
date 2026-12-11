@@ -132,3 +132,8 @@ export const deleteComment        = (id)          => axios.delete(`${COMMENT_API
 
 // ── Users / Authors ──
 export const getActiveAuthors     = ()            => axios.get(`${BACKEND_URL}/api/users`, { params: { has_book: "true" } });
+
+export const getUserProfile       = (id)          => axios.get(`${BACKEND_URL}/api/users/${id}`);
+export const toggleFollowUser     = (id)          => axios.post(`${BACKEND_URL}/api/users/${id}/follow`);
+export const getUserFollowers     = (id)          => axios.get(`${BACKEND_URL}/api/users/${id}/followers`);
+export const getUserFollowing     = (id)          => axios.get(`${BACKEND_URL}/api/users/${id}/following`);

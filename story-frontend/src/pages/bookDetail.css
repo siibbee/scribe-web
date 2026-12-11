@@ -235,7 +235,15 @@
   margin-bottom: 18px;
 }
 
-/* Yazar Çipi */
+/* Yazar Çipi + Takip Butonu */
+.bd-author-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
 .bd-author-chip {
   display: inline-flex;
   align-items: center;
@@ -244,9 +252,44 @@
   border-radius: 18px;
   background: var(--card-bg, #FFFFFF);
   border: 1px solid var(--border-color, #E8DDD1);
-  margin-bottom: 22px;
   box-shadow: 0 3px 10px rgba(30, 21, 17, 0.04);
   transition: all 0.2s ease;
+}
+
+.bd-follow-btn {
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary-color, #9E3E28);
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(158, 62, 40, 0.2);
+}
+
+.bd-follow-btn:hover:not(:disabled) {
+  background: var(--primary-hover, #782B19);
+  border-color: var(--primary-hover, #782B19);
+  transform: translateY(-1px);
+}
+
+.bd-follow-btn.following {
+  background: var(--bg-selected, #F6E6DC);
+  color: var(--primary-color, #9E3E28);
+  border-color: rgba(158, 62, 40, 0.35);
+  box-shadow: none;
+}
+
+.bd-follow-btn.following:hover:not(:disabled) {
+  background: #EED7C8;
+}
+
+.bd-follow-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
 }
 
 .bd-author-chip.clickable {
