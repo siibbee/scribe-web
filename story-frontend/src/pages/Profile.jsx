@@ -327,45 +327,65 @@ export default function Profile() {
     <>
       <div className="profile-page">
         {/* Banner */}
-        <div className="profile-banner" />
+        <div className="profile-banner">
+          <div className="profile-banner-glow" />
+        </div>
 
         {/* Profil Bilgisi */}
         <div className="profile-info-row">
-          <div className="profile-avatar">
-            {currentUser?.avatar ? (
-              <img src={currentUser.avatar} alt={currentUser.username} />
-            ) : (
-              <span className="profile-avatar-icon">S</span>
-            )}
-          </div>
-          <div className="profile-meta">
-            <h2 className="profile-username">{currentUser?.username || "Kullanıcı"}</h2>
-            <div className="profile-stats-row">
-              <button
-                type="button"
-                className="profile-stat-pill profile-stat-btn"
-                onClick={() => setActiveTab("kitaplik")}
-              >
-                <strong>{books.length}</strong> Kitap
-              </button>
-              <span className="profile-stat-dot">•</span>
-              <button
-                type="button"
-                className="profile-stat-pill profile-stat-btn"
-                onClick={() => setActiveTab("takipciler")}
-              >
-                <strong>{followersList.length}</strong> Takipçi
-              </button>
-              <span className="profile-stat-dot">•</span>
-              <button
-                type="button"
-                className="profile-stat-pill profile-stat-btn"
-                onClick={() => setActiveTab("takip")}
-              >
-                <strong>{followingList.length}</strong> Takip
-              </button>
+          <div className="profile-info-left">
+            <div className="profile-avatar-ring">
+              <div className="profile-avatar">
+                {currentUser?.avatar || currentUser?.avatar_url ? (
+                  <img
+                    src={currentUser.avatar || currentUser.avatar_url}
+                    alt={currentUser.username}
+                  />
+                ) : (
+                  <span className="profile-avatar-icon">
+                    {(currentUser?.username || "S").charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="profile-meta">
+              <span className="profile-eyebrow">SCRIBE PROFİLİM</span>
+              <h2 className="profile-username">{currentUser?.username || "Kullanıcı"}</h2>
+              <div className="profile-stats-row">
+                <button
+                  type="button"
+                  className="profile-stat-pill profile-stat-btn"
+                  onClick={() => setActiveTab("kitaplik")}
+                >
+                  <strong>{books.length}</strong> Kitap
+                </button>
+                <span className="profile-stat-dot">•</span>
+                <button
+                  type="button"
+                  className="profile-stat-pill profile-stat-btn"
+                  onClick={() => setActiveTab("takipciler")}
+                >
+                  <strong>{followersList.length}</strong> Takipçi
+                </button>
+                <span className="profile-stat-dot">•</span>
+                <button
+                  type="button"
+                  className="profile-stat-pill profile-stat-btn"
+                  onClick={() => setActiveTab("takip")}
+                >
+                  <strong>{followingList.length}</strong> Takip
+                </button>
+              </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            className="profile-new-book-btn"
+            onClick={() => navigate("/add-book")}
+          >
+            + Yeni Kitap Yaz
+          </button>
         </div>
 
         {/* Sekmeler */}
