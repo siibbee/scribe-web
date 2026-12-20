@@ -13,7 +13,7 @@ import {
   toggleFollowUser,
 } from "../services/bookService";
 import { getBlockedUsers, unblockUser } from "../utils/moderation";
-import { getCoverUrl } from "../utils/coverHelper";
+import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
 import Footer from "../components/Footer";
 import "./profile.css";
 
@@ -231,8 +231,9 @@ export default function Profile() {
       handleCloseEdit();
     } catch (err) {
       console.error("Kitap güncellenirken hata oluştu:", err);
-      setEditError(err.response?.data?.message || "Kitap güncellenirken bir hata oluştu.");
-      showToast("error", "Güncelleme başarısız oldu");
+      const errMsg = formatUploadError(err, "Kitap güncellenirken bir hata oluştu.");
+      setEditError(errMsg);
+      showToast("error", errMsg);
     } finally {
       setEditSaving(false);
     }
@@ -802,7 +803,7 @@ export default function Profile() {
                         Kapağı Kaldır
                       </button>
                     )}
-                    <span className="profile-modal-cover-hint">PNG, JPG veya WEBP (Maks 5MB)</span>
+                    <span className="profile-modal-cover-hint">PNG, JPG veya WEBP — otomatik küçültülür</span>
                   </div>
                 </div>
 

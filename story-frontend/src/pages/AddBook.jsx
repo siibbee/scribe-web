@@ -2,6 +2,7 @@ import { useState, useRef, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { createBook, uploadCover } from "../services/bookService";
+import { formatUploadError } from "../utils/coverHelper";
 import "./addBook.css";
 
 const CATEGORIES = [
@@ -88,7 +89,7 @@ export default function AddBook() {
       setErrors({});
     } catch (err) {
       console.error(err);
-      showToast("error", "Bir hata oluştu, tekrar deneyin");
+      showToast("error", formatUploadError(err, "Bir hata oluştu, tekrar deneyin"));
     } finally {
       setLoading(false);
     }
@@ -129,7 +130,7 @@ export default function AddBook() {
               <div className="addbook-cover-placeholder">
                 <span className="addbook-cover-icon">S.</span>
                 <p>Kapak görseli yükle</p>
-                <span>PNG, JPG — maks. 5MB</span>
+                <span>PNG, JPG veya WEBP — otomatik küçültülür</span>
               </div>
             )}
           </div>

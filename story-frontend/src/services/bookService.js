@@ -1,4 +1,5 @@
 import axios from "axios";
+import { optimizeCoverFile } from "../utils/coverHelper";
 
 const BACKEND_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:5000";
 
@@ -109,12 +110,11 @@ export const deleteBook    = (id)         => axios.delete(`${API}/${id}`);
 export const incrementBookReadCount = (id, chapterId, userId) => axios.post(`${API}/${id}/read`, { chapter_id: chapterId, user_id: userId }).catch(() => {});
 
 // ── Upload ──
-export const uploadCover = (file) => {
+export const uploadCover = async (file) => {
+  const optimizedFile = await optimizeCoverFile(file);
   const formData = new FormData();
-  formData.append("cover", file);
-  return axios.post(`${UPLOAD_API}/cover`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  formData.append("cover", optimizedFile);
+  return axios.post(`${UPLOAD_API}/cover`, formData);
 };
 
 // ── Chapters ──
