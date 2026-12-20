@@ -79,8 +79,53 @@ export default function ReadChapter() {
   const [confirmBlockUser, setConfirmBlockUser] = useState(null);
   const [, setBlockedTick] = useState(0);
 
+  // Kopyalama koruması uyarısı (sadece okuma metni için)
+  const [copyToast, setCopyToast] = useState(false);
+
   // Hangi yoruma yanıt verildiğini tutan state: { commentId, username }
   const [replyTarget, setReplyTarget] = useState(null);
+
+  const showCopyGuardNotice = () => {
+    setCopyToast(true);
+  };
+
+  useEffect(() => {
+    if (!copyToast) return;
+    const t = setTimeout(() => setCopyToast(false), 2200);
+    return () => clearTimeout(t);
+  }, [copyToast]);
+
+  // Bölüm metni için kopyalama / tümünü seçme klavye koruması (yorum kutusu hariç)
+  useEffect(() => {
+    const isEditableTarget = (target) => {
+      if (!target || typeof target.closest !== "function") return false;
+      return Boolean(target.closest("input, textarea, [contenteditable='true'], .rc-comment-panel"));
+    };
+
+    const handleKeyDown = (e) => {
+      if (isEditableTarget(e.target)) return;
+      const key = e.key?.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (key === "c" || key === "x" || key === "a" || key === "u" || key === "s")) {
+        e.preventDefault();
+        if (key === "c" || key === "x") showCopyGuardNotice();
+      }
+    };
+
+    const handleCopyOrCut = (e) => {
+      if (isEditableTarget(e.target)) return;
+      e.preventDefault();
+      showCopyGuardNotice();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("copy", handleCopyOrCut);
+    document.addEventListener("cut", handleCopyOrCut);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("copy", handleCopyOrCut);
+      document.removeEventListener("cut", handleCopyOrCut);
+    };
+  }, []);
 
   const changeFontSize = (delta) => {
     setFontSize((prev) => {
@@ -332,7 +377,18 @@ export default function ReadChapter() {
       </div>
 
       {/* Chapter Content */}
-      <article className="rc-content">
+      <article
+        className="rc-content"
+        onContextMenu={(e) => {
+          if (e.target.closest("input, textarea, .rc-comment-panel")) return;
+          e.preventDefault();
+          showCopyGuardNotice();
+        }}
+        onDragStart={(e) => {
+          if (e.target.closest("input, textarea, .rc-comment-panel")) return;
+          e.preventDefault();
+        }}
+      >
         <div className="rc-header-meta">
           <span className="rc-chapter-num">BÖLÜM {chapter.order_number}</span>
           <h1 className="rc-title">{chapter.title}</h1>
@@ -561,6 +617,13 @@ export default function ReadChapter() {
           </button>
         </div>
       </div>
+
+      {/* Kopyalama Koruması Bildirimi */}
+      {copyToast && (
+        <div className="rc-copy-toast" role="status" aria-live="polite">
+          Yazar haklarını korumak için bölüm metni kopyalanamaz.
+        </div>
+      )}
 
       {/* Kullanıcı Engelleme Onay Modalı */}
       {confirmBlockUser && (

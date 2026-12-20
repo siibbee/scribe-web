@@ -278,6 +278,11 @@
 .rc-header-meta {
   text-align: center;
   margin-bottom: 44px;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .rc-chapter-num {
@@ -362,6 +367,11 @@
   color: var(--text-primary, #1E1511);
   cursor: pointer;
   margin: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .rc-comment-icon {
@@ -708,6 +718,30 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ── Kopyalama Koruması Bildirimi ── */
+.rc-copy-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1400;
+  background: #1E1511;
+  color: #FAF6F0;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(30, 21, 17, 0.28);
+  border: 1px solid rgba(250, 246, 240, 0.14);
+  pointer-events: none;
+  animation: rcToastIn 0.2s ease-out;
+}
+
+@keyframes rcToastIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 @media (max-width: 768px) {
