@@ -12,7 +12,7 @@ export default function Terms() {
             <div className="legal-meta">
               <span>Scribe Edebiyat Platformu</span>
               <span>•</span>
-              <span>Son Güncelleme: Ekim 2026</span>
+              <span>Son Güncelleme: Aralık 2026</span>
             </div>
           </header>
 
@@ -48,10 +48,15 @@ export default function Terms() {
             </section>
 
             <section className="legal-section">
-              <h2>4. Fikri Mülkiyet Hakları</h2>
+              <h2>4. Yazar Telif Hakları ve Fikri Mülkiyet</h2>
               <p>
-                Yayınladığınız tüm hikayelerin ve eserlerin telif hakkı tamamen <strong>size</strong> aittir. Scribe'a yalnızca içeriğinizi platformda okuyuculara sunma ve görüntüleme lisansı vermiş olursunuz.
+                Scribe'da yayınladığınız tüm hikaye, roman ve bölümlerin <strong>tüm telif ve fikri mülkiyet hakları %100 size aittir.</strong> Scribe eserleriniz üzerinde hiçbir mülkiyet veya münhasırlık (tekel) hakkı iddia etmez.
               </p>
+              <ul>
+                <li><strong>Başka Platform ve Yayınevi Özgürlüğü:</strong> Scribe'da paylaştığınız eserleri aynı anda başka dijital platformlarda yayınlayabilir veya basılı kitap için yayınevleriyle anlaşabilirsiniz.</li>
+                <li><strong>Tam Kontrol ve Silme Hakkı:</strong> Kitaplarınızı ve bölümlerinizi dilediğiniz zaman düzenleyebilir ya da platformdan tamamen silebilirsiniz. Scribe'a verdiğiniz görüntüleme izni yalnızca eserinizin platformda yayında kaldığı süre boyunca geçerlidir.</li>
+                <li><strong>Metin Koruması ve Yayın Kaydı:</strong> Hem mobil uygulamada hem web sitesinde okuma ekranlarında metin seçme ve kopyala-yapıştır koruması uygulanır; yayınladığınız her bölüm tarih bilgisiyle kayıt altına alınır.</li>
+              </ul>
             </section>
 
             <section className="legal-section">
@@ -65,8 +70,8 @@ export default function Terms() {
               <h2>6. İletişim</h2>
               <div className="legal-contact-card">
                 <p>Kullanım koşullarımızla ilgili soru ve geri bildirimleriniz için:</p>
-                <a className="legal-contact-email" href="mailto:iletisim@Scribe.com">
-                  iletisim@Scribe.com
+                <a className="legal-contact-email" href="mailto:destek.scribeapp@gmail.com">
+                  destek.scribeapp@gmail.com
                 </a>
               </div>
             </section>
