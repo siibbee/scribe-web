@@ -86,6 +86,16 @@ export default function Search() {
                   {book.category && (
                     <span className="search-book-cat">{book.category}</span>
                   )}
+
+                  <div className="book-hover-synopsis" aria-hidden="true">
+                    <span className="book-hover-label">KONUSU</span>
+                    <p className={`book-hover-text ${!book.description?.trim() ? "is-empty" : ""}`}>
+                      {book.description?.trim()
+                        ? book.description.trim()
+                        : "Bu hikâyenin detaylarını ve bölümlerini incelemek için tıklayın."}
+                    </p>
+                    <span className="book-hover-cta">Kitabı İncele →</span>
+                  </div>
                 </div>
                 <div className="search-book-title">{book.title}</div>
                 {book.author_username && (

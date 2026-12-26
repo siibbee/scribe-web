@@ -211,6 +211,73 @@
   color: var(--text-secondary);
 }
 
+.search-book-card:hover .book-hover-synopsis {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.search-book-cover-wrap .book-hover-synopsis {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  padding: 14px 13px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(22, 13, 9, 0.86) 0%, rgba(30, 17, 12, 0.94) 55%, rgba(44, 21, 14, 0.98) 100%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-book-cover-wrap .book-hover-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+  color: #F2B89B;
+}
+
+.search-book-cover-wrap .book-hover-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.52;
+  color: #FAF6F0;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+}
+
+.search-book-cover-wrap .book-hover-text.is-empty {
+  font-style: italic;
+  color: #DFCFC4;
+}
+
+.search-book-cover-wrap .book-hover-cta {
+  align-self: stretch;
+  text-align: center;
+  background: #FAF6F0;
+  color: #9E3E28;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 9px;
+  letter-spacing: 0.2px;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .search-book-cover-wrap .book-hover-synopsis {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .search-container { padding: 32px 20px 72px; }
   .search-page h2 { font-size: 24px; }

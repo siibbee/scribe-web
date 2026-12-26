@@ -541,6 +541,16 @@ export default function Home() {
                     )}
                     <div className="book-cover-spine" />
                     <div className="book-cover-page-edge" />
+
+                    <div className="book-hover-synopsis" aria-hidden="true">
+                      <span className="book-hover-label">KONUSU</span>
+                      <p className={`book-hover-text ${!book.description?.trim() ? "is-empty" : ""}`}>
+                        {book.description?.trim()
+                          ? book.description.trim()
+                          : "Bu hikâyenin detaylarını ve bölümlerini incelemek için tıklayın."}
+                      </p>
+                      <span className="book-hover-cta">Kitabı İncele →</span>
+                    </div>
                   </div>
 
                   <div className="book-card-details">
