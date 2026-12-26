@@ -5,6 +5,7 @@ import { getAllBooks, getLatestChapters, getActiveAuthors } from "../services/bo
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer.jsx";
 import GooglePlayBadge, { getGooglePlayUrl } from "../components/GooglePlayBadge.jsx";
+import BookHoverPreview, { useBookHoverPreview } from "../components/BookHoverPreview.jsx";
 import "./home.css";
 
 const CATEGORY_ITEMS = [
@@ -26,6 +27,14 @@ const CATEGORY_ITEMS = [
 export default function Home() {
   const { user, requireAuth } = useContext(AuthContext);
   const navigate = useNavigate();
+  const {
+    preview: hoverPreview,
+    handleCardEnter,
+    handleCardLeave,
+    handlePopoverEnter,
+    handlePopoverLeave,
+    closePreview,
+  } = useBookHoverPreview();
 
   const [books, setBooks] = useState(() => {
     try {
@@ -523,7 +532,12 @@ export default function Home() {
                 <div
                   key={book.id}
                   className="book-card"
-                  onClick={() => navigate(`/books/${book.id}`)}
+                  onMouseEnter={(e) => handleCardEnter(book, e)}
+                  onMouseLeave={handleCardLeave}
+                  onClick={() => {
+                    closePreview();
+                    navigate(`/books/${book.id}`);
+                  }}
                 >
                   <div className="book-card-cover-wrap">
                     {featuredBook && book.id === featuredBook.id ? (
@@ -541,16 +555,6 @@ export default function Home() {
                     )}
                     <div className="book-cover-spine" />
                     <div className="book-cover-page-edge" />
-
-                    <div className="book-hover-synopsis" aria-hidden="true">
-                      <span className="book-hover-label">KONUSU</span>
-                      <p className={`book-hover-text ${!book.description?.trim() ? "is-empty" : ""}`}>
-                        {book.description?.trim()
-                          ? book.description.trim()
-                          : "Bu hikâyenin detaylarını ve bölümlerini incelemek için tıklayın."}
-                      </p>
-                      <span className="book-hover-cta">Kitabı İncele →</span>
-                    </div>
                   </div>
 
                   <div className="book-card-details">
@@ -921,6 +925,16 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <BookHoverPreview
+        preview={hoverPreview}
+        onMouseEnter={handlePopoverEnter}
+        onMouseLeave={handlePopoverLeave}
+        onNavigate={(id) => {
+          closePreview();
+          navigate(`/books/${id}`);
+        }}
+      />
 
       <Footer />
     </div>

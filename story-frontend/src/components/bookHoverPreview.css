@@ -1,0 +1,195 @@
+/* src/components/bookHoverPreview.css — Modern Floating Side Synopsis Popover */
+
+.bhp-card {
+  position: fixed;
+  z-index: 1200;
+  width: 312px;
+  border-radius: 20px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  box-shadow: 0 24px 54px rgba(30, 21, 17, 0.18), 0 6px 16px rgba(158, 62, 40, 0.08);
+  overflow: visible;
+  font-family: var(--font-sans, "Inter", sans-serif);
+}
+
+.bhp-card--right {
+  animation: bhpInRight 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bhp-card--left {
+  animation: bhpInLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes bhpInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes bhpInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+[data-theme='dark'] .bhp-card {
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(188, 86, 62, 0.18);
+}
+
+.bhp-arrow {
+  position: absolute;
+  top: var(--bhp-arrow-top, 44px);
+  width: 12px;
+  height: 12px;
+  background: var(--card-bg, #FFFFFF);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.bhp-card--right .bhp-arrow {
+  left: -7px;
+  border-left: 1px solid var(--border-color, #E8DDD1);
+  border-bottom: 1px solid var(--border-color, #E8DDD1);
+}
+
+.bhp-card--left .bhp-arrow {
+  right: -7px;
+  border-right: 1px solid var(--border-color, #E8DDD1);
+  border-top: 1px solid var(--border-color, #E8DDD1);
+}
+
+.bhp-accent-bar {
+  height: 3px;
+  width: 100%;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(90deg, #9E3E28 0%, #C87D20 100%);
+}
+
+.bhp-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bhp-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bhp-genre {
+  background: var(--bg-selected, #F6E6DC);
+  color: var(--primary-color, #9E3E28);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 3px 9px;
+  border-radius: 7px;
+}
+
+.bhp-stats {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted, #9C8B80);
+  white-space: nowrap;
+}
+
+.bhp-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  line-height: 1.28;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bhp-author {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544B);
+  margin: -4px 0 0 0;
+}
+
+.bhp-divider {
+  height: 1px;
+  background: var(--border-color, #E8DDD1);
+  width: 100%;
+}
+
+.bhp-synopsis-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.bhp-synopsis-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--primary-color, #9E3E28);
+  margin-bottom: 4px;
+  display: block;
+}
+
+.bhp-synopsis-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.62;
+  color: var(--text-secondary, #65544B);
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bhp-synopsis-text.is-empty {
+  font-style: italic;
+  color: var(--text-muted, #9C8B80);
+}
+
+.bhp-cta {
+  margin-top: 4px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.bhp-cta:hover {
+  background: var(--primary-hover, #782B19);
+  transform: translateY(-1px);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .bhp-card {
+    display: none !important;
+  }
+}

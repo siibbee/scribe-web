@@ -3,12 +3,21 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { getAllBooks } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer";
+import BookHoverPreview, { useBookHoverPreview } from "../components/BookHoverPreview.jsx";
 import "./search.css";
 
 export default function Search() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q") || "";
   const navigate = useNavigate();
+  const {
+    preview: hoverPreview,
+    handleCardEnter,
+    handleCardLeave,
+    handlePopoverEnter,
+    handlePopoverLeave,
+    closePreview,
+  } = useBookHoverPreview();
 
   const [inputVal, setInputVal] = useState(query);
   const [books, setBooks] = useState([]);
@@ -71,7 +80,12 @@ export default function Search() {
               <div
                 key={book.id}
                 className="search-book-card"
-                onClick={() => navigate(`/books/${book.id}`)}
+                onMouseEnter={(e) => handleCardEnter(book, e)}
+                onMouseLeave={handleCardLeave}
+                onClick={() => {
+                  closePreview();
+                  navigate(`/books/${book.id}`);
+                }}
               >
                 <div className="search-book-cover-wrap">
                   {getCoverUrl(book.cover_url) ? (
@@ -86,16 +100,6 @@ export default function Search() {
                   {book.category && (
                     <span className="search-book-cat">{book.category}</span>
                   )}
-
-                  <div className="book-hover-synopsis" aria-hidden="true">
-                    <span className="book-hover-label">KONUSU</span>
-                    <p className={`book-hover-text ${!book.description?.trim() ? "is-empty" : ""}`}>
-                      {book.description?.trim()
-                        ? book.description.trim()
-                        : "Bu hikâyenin detaylarını ve bölümlerini incelemek için tıklayın."}
-                    </p>
-                    <span className="book-hover-cta">Kitabı İncele →</span>
-                  </div>
                 </div>
                 <div className="search-book-title">{book.title}</div>
                 {book.author_username && (
@@ -106,6 +110,15 @@ export default function Search() {
           </div>
         )}
       </div>
+      <BookHoverPreview
+        preview={hoverPreview}
+        onMouseEnter={handlePopoverEnter}
+        onMouseLeave={handlePopoverLeave}
+        onNavigate={(id) => {
+          closePreview();
+          navigate(`/books/${id}`);
+        }}
+      />
       <Footer />
     </div>
   );
