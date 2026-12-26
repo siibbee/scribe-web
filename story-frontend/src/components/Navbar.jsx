@@ -146,6 +146,13 @@ export default function Navbar() {
             </button>
             <button
               type="button"
+              className={`header-nav-pill ${isActive("/about") ? "active" : ""}`}
+              onClick={() => navigate("/about")}
+            >
+              Hakkımızda
+            </button>
+            <button
+              type="button"
               className={`header-nav-pill header-nav-write ${isActive("/add-book") ? "active" : ""}`}
               onClick={handleAddBookClick}
             >
@@ -305,6 +312,13 @@ export default function Navbar() {
             onClick={() => { setMenuOpen(false); navigate("/search"); }}
           >
             <span>Kütüphanede Ara</span>
+            <span className="side-nav-arrow">→</span>
+          </p>
+          <p
+            className={isActive("/about") ? "active" : ""}
+            onClick={() => { setMenuOpen(false); navigate("/about"); }}
+          >
+            <span>Hakkımızda &amp; İş Birliği</span>
             <span className="side-nav-arrow">→</span>
           </p>
 

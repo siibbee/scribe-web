@@ -4,7 +4,7 @@ import { AuthContext } from "../context/AuthContext.jsx";
 import { getAllBooks, getLatestChapters, getActiveAuthors } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer.jsx";
-import GooglePlayBadge from "../components/GooglePlayBadge.jsx";
+import GooglePlayBadge, { getGooglePlayUrl } from "../components/GooglePlayBadge.jsx";
 import "./home.css";
 
 const CATEGORY_ITEMS = [
@@ -103,6 +103,7 @@ export default function Home() {
     : [];
 
   const featuredBook = sortedByPopularity[0] || null;
+  const secondaryFeaturedBook = sortedByPopularity[1] || featuredBook || null;
 
   useEffect(() => {
     getAllBooks()
@@ -177,7 +178,7 @@ export default function Home() {
             <div className="hero-banner-content">
               <div className="banner-badge">
                 <span className="badge-monogram">S.</span>
-                <span>HİKAYE VE KİTAP TOPLULUĞU</span>
+                <span>SCRIBE STORIES · YERLİ HİKÂYE PLATFORMU</span>
               </div>
 
               <h1 className="banner-title">
@@ -211,6 +212,21 @@ export default function Home() {
                 )}
 
                 <GooglePlayBadge variant="hero" />
+              </div>
+
+              <div className="banner-trust-strip" aria-label="Platform Özet Bilgileri">
+                {books.length > 0 && (
+                  <span>
+                    <strong>{books.length}</strong> Yayında Eser
+                  </span>
+                )}
+                {authors.length > 0 && (
+                  <span>
+                    <strong>{authors.length}</strong> Yazar
+                  </span>
+                )}
+                <span>Ücretsiz &amp; Reklamsız</span>
+                <span>%100 Yazar Telifi</span>
               </div>
             </div>
 
@@ -721,11 +737,11 @@ export default function Home() {
               </div>
 
               <h2 className="mobile-app-title">
-                Scribe Deneyimi <span className="mobile-title-highlight">Cebinizde</span>
+                Scribe Stories <span className="mobile-title-highlight">Cebinizde</span>
               </h2>
 
               <p className="mobile-app-desc">
-                Web'de başladığınız bir kitaba mobil uygulamada kaldığınız yerden devam edin. Çevrimdışı okuma ve anlık bildirimlerle hikayeleriniz her zaman yanınızda.
+                Web'de başladığınız bir kitaba Android uygulamasında kaldığınız yerden devam edin. Reklamsız, kesintisiz okuma deneyimi ve yeni bölüm bildirimleriyle hikayeleriniz her zaman yanınızda.
               </p>
 
               <div className="mobile-feature-list">
@@ -769,7 +785,14 @@ export default function Home() {
               </div>
 
               <div className="mobile-app-cta-wrap">
-                <div className="google-play-badge-button" title="Google Play'de Scribe">
+                <a
+                  href={getGooglePlayUrl("mobile_section")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="google-play-badge-button"
+                  aria-label="Scribe Stories uygulamasını Google Play'den indir"
+                  title="Google Play'den İndir — Scribe Stories"
+                >
                   <svg className="gp-icon" viewBox="0 0 24 24" width="28" height="28">
                     <path fill="#4285F4" d="M3.6 1.7L13.8 12 3.6 22.3c-.4-.3-.6-.8-.6-1.5V3.2c0-.7.2-1.2.6-1.5z"/>
                     <path fill="#FBBC05" d="M17.2 8.6L13.8 12l3.4 3.4 3.9-2.2c1.3-.7 1.3-2 0-2.8l-3.9-1.8z"/>
@@ -778,9 +801,9 @@ export default function Home() {
                   </svg>
                   <div className="gp-text">
                     <span className="gp-sub">ANDROID UYGULAMASI</span>
-                    <span className="gp-main">Google Play</span>
+                    <span className="gp-main">Google Play&apos;den İndir</span>
                   </div>
-                </div>
+                </a>
               </div>
             </div>
 
@@ -815,7 +838,15 @@ export default function Home() {
                   {/* Mobil Okuma Masan (Dark Espresso Card) */}
                   <div className="phone-espresso-card">
                     <div className="phone-espresso-cover">
-                      <span>S.</span>
+                      {featuredBook && getCoverUrl(featuredBook.cover_url) ? (
+                        <img
+                          src={getCoverUrl(featuredBook.cover_url)}
+                          alt={featuredBook.title}
+                          className="phone-cover-img"
+                        />
+                      ) : (
+                        <span>S.</span>
+                      )}
                     </div>
                     <div className="phone-espresso-info">
                       <span className="phone-espresso-tag">SON OKUNAN</span>
@@ -838,12 +869,24 @@ export default function Home() {
                   {/* Mobil Keşif Rafı Kartı */}
                   <div className="phone-book-preview">
                     <div className="phone-book-cover-mock">
-                      <span className="phone-book-letter">S.</span>
+                      {secondaryFeaturedBook && getCoverUrl(secondaryFeaturedBook.cover_url) ? (
+                        <img
+                          src={getCoverUrl(secondaryFeaturedBook.cover_url)}
+                          alt={secondaryFeaturedBook.title}
+                          className="phone-cover-img"
+                        />
+                      ) : (
+                        <span className="phone-book-letter">S.</span>
+                      )}
                     </div>
                     <div className="phone-book-meta">
-                      <span className="phone-genre-mini">ROMAN</span>
-                      <h5>Sonsuz Sayfalar</h5>
-                      <p>Scribe</p>
+                      <span className="phone-genre-mini">
+                        {secondaryFeaturedBook?.category
+                          ? secondaryFeaturedBook.category.split("/")[0].trim().toUpperCase()
+                          : "ROMAN"}
+                      </span>
+                      <h5>{secondaryFeaturedBook ? secondaryFeaturedBook.title : "Öne Çıkan Eser"}</h5>
+                      <p>{secondaryFeaturedBook?.author_username || "Scribe Yazarı"}</p>
                     </div>
                   </div>
 

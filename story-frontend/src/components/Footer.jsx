@@ -10,6 +10,7 @@ export default function Footer() {
 
         {/* SOL: Yasal Linkler */}
         <div className="footer-left">
+          <Link to="/about">Hakkımızda &amp; İş Birliği</Link>
           <Link to="/privacy">Gizlilik Politikası</Link>
           <Link to="/cookies">Çerez Politikası</Link>
           <Link to="/terms">Kullanım Koşulları</Link>
@@ -62,7 +63,10 @@ export default function Footer() {
 
         {/* SAĞ: Copyright */}
         <div className="footer-right">
-          <p>Scribe © {new Date().getFullYear()}</p>
+          <a href="mailto:destek.scribeapp@gmail.com" className="footer-email">
+            destek.scribeapp@gmail.com
+          </a>
+          <p>Scribe Stories © {new Date().getFullYear()}</p>
           <p>Tüm Hakları Saklıdır.</p>
         </div>
       </div>

@@ -192,6 +192,33 @@
   flex-wrap: wrap;
 }
 
+.banner-trust-strip {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.banner-trust-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(250, 246, 240, 0.14);
+  border: 1px solid rgba(250, 246, 240, 0.24);
+  color: #FAF6F0;
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+.banner-trust-strip strong {
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
 .banner-btn-primary {
   display: inline-flex;
   align-items: center;
@@ -1625,6 +1652,7 @@
   border-radius: 15px;
   box-shadow: 0 8px 20px rgba(31, 22, 18, 0.24);
   cursor: pointer;
+  text-decoration: none;
   transition: transform 0.2s ease;
 }
 
@@ -1798,6 +1826,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .phone-espresso-info {
@@ -1895,6 +1924,14 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.phone-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .phone-book-letter {

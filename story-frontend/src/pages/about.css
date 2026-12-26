@@ -1,0 +1,129 @@
+/* src/pages/about.css */
+
+.about-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 0 0 32px 0;
+}
+
+.about-highlight-card {
+  background: var(--bg-secondary, #F3E9DF);
+  border: 1px solid var(--border-color, #EADCCF);
+  border-radius: 16px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about-highlight-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--primary-color, #9E3E28);
+}
+
+.about-highlight-card h3 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary, #352923);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.about-highlight-card p {
+  font-size: 13.5px;
+  color: var(--text-secondary, #7A665A);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.about-inline-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.about-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.about-action-link:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.about-action-link.secondary {
+  background: transparent;
+  color: var(--primary-color, #9E3E28);
+  border: 1.5px solid var(--primary-color, #9E3E28);
+}
+
+.about-action-link.secondary:hover {
+  background: var(--bg-selected, #F6E6DC);
+}
+
+.about-text-link {
+  color: var(--primary-color, #9E3E28);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.about-store-cta {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+}
+
+[data-theme='dark'] .about-highlight-card {
+  background: #1C1411;
+  border-color: #3D2D26;
+}
+
+[data-theme='dark'] .about-highlight-kicker {
+  color: #E09172;
+}
+
+[data-theme='dark'] .about-highlight-card h3 {
+  color: #FAF6F0;
+}
+
+[data-theme='dark'] .about-action-link {
+  background: #C46346;
+  color: #FAF6F0;
+}
+
+[data-theme='dark'] .about-action-link.secondary {
+  background: transparent;
+  color: #E09172;
+  border-color: #E09172;
+}
+
+[data-theme='dark'] .about-action-link.secondary:hover {
+  background: rgba(224, 145, 114, 0.12);
+}
+
+[data-theme='dark'] .about-text-link {
+  color: #E09172;
+}
+
+@media (max-width: 720px) {
+  .about-highlights-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}

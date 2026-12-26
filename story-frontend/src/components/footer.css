@@ -94,7 +94,7 @@
 .footer-right {
   text-align: right;
   font-size: 14px;
-  color: #9C8B80;
+  color: #EADCCF;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -103,6 +103,20 @@
   position: absolute;
   right: 32px;
   top: 0;
+}
+
+.footer-email {
+  color: #FAF6F0;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  transition: color 0.2s ease;
+}
+
+.footer-email:hover {
+  color: #F2B89B;
+  text-decoration: underline;
 }
 
 @media (max-width: 900px) {

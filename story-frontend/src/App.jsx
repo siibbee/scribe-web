@@ -17,6 +17,7 @@ import AuthorDetail from "./pages/AuthorDetail";
 import Privacy from "./pages/Privacy";
 import Cookies from "./pages/Cookies";
 import Terms from "./pages/Terms";
+import About from "./pages/About";
 
 export default function App() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
 <Route path="/privacy" element={<Privacy />} />
 <Route path="/cookies" element={<Cookies />} />
 <Route path="/terms" element={<Terms />} />
+<Route path="/about" element={<About />} />
         
       </Routes>
     </>
