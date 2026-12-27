@@ -1157,3 +1157,473 @@
   opacity: 0.65;
   cursor: wait;
 }
+
+/* ── Mobil Uygulama Tarzı Editöryal Profil Üst Kartı ── */
+.profile-hero-wrap {
+  max-width: var(--container-max-width, 1380px);
+  margin: 0 auto;
+  padding: 28px 32px 24px;
+  box-sizing: border-box;
+}
+
+.profile-hero-card {
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgba(30, 21, 17, 0.06);
+}
+
+.profile-hero-banner {
+  width: 100%;
+  height: 118px;
+  background: linear-gradient(135deg, #782B19 0%, #9E3E28 52%, #BC563E 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-hero-body {
+  padding: 0 32px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: relative;
+}
+
+.profile-avatar-stage {
+  position: relative;
+  margin-top: -58px;
+  margin-bottom: 14px;
+}
+
+.profile-avatar-camera-btn {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid var(--card-bg, #FFFFFF);
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(30, 21, 17, 0.25);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.profile-avatar-camera-btn:hover:not(:disabled) {
+  transform: scale(1.08);
+  background: var(--primary-hover, #782B19);
+}
+
+.profile-avatar-camera-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.profile-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 13px 4px 6px;
+  border-radius: 999px;
+  background: var(--bg-selected, #F6E6DC);
+  border: 1px solid var(--border-color, #E8DDD1);
+  color: var(--primary-color, #9E3E28);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+}
+
+.profile-verified-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-hero-name {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  margin: 0 0 4px;
+  letter-spacing: -0.4px;
+}
+
+.profile-hero-email {
+  font-size: 13.5px;
+  color: var(--text-muted, #9C8B80);
+  margin: 0 0 10px;
+}
+
+.profile-bio-text {
+  font-size: 14px;
+  color: var(--text-secondary, #65544B);
+  max-width: 560px;
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+.profile-bio-text.is-empty {
+  font-style: italic;
+  color: var(--text-muted, #9C8B80);
+  font-size: 13px;
+}
+
+.profile-hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 26px;
+}
+
+.profile-secondary-btn {
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--bg-secondary, #F1E8DD);
+  border: 1px solid var(--border-color, #E8DDD1);
+  color: var(--text-primary, #1E1511);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-secondary-btn:hover:not(:disabled) {
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+  transform: translateY(-1px);
+}
+
+.profile-secondary-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* İmza 4'lü Kiremit-Espresso İstatistik Şeridi */
+.profile-espresso-stats {
+  width: 100%;
+  max-width: 680px;
+  background: linear-gradient(135deg, #782B19 0%, #9E3E28 55%, #B45036 100%);
+  border-radius: 20px;
+  padding: 18px 14px;
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr 1px 1fr 1px 1fr;
+  align-items: center;
+  box-shadow: 0 10px 26px rgba(120, 43, 25, 0.24);
+}
+
+.profile-espresso-item {
+  background: none;
+  border: none;
+  color: #FAF6F0;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.profile-espresso-item:hover {
+  background: rgba(250, 246, 240, 0.12);
+  transform: translateY(-1px);
+}
+
+.profile-espresso-val {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 24px;
+  font-weight: 800;
+  color: #FAF6F0;
+  line-height: 1.15;
+}
+
+.profile-espresso-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #F4D8CB;
+  letter-spacing: 0.2px;
+}
+
+.profile-espresso-sep {
+  width: 1px;
+  height: 32px;
+  background: rgba(250, 246, 240, 0.22);
+}
+
+/* Boş Analitik Kartı */
+.profile-analytics-empty-wrap {
+  max-width: var(--container-max-width, 1380px);
+  margin: 0 auto 24px;
+  padding: 0 32px;
+  box-sizing: border-box;
+}
+
+.profile-analytics-empty {
+  background: var(--card-bg, #FFFFFF);
+  border: 1px dashed var(--border-color, #D9CABE);
+  border-radius: 22px;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.profile-analytics-empty h3 {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  margin: 0 0 4px;
+}
+
+.profile-analytics-empty p {
+  font-size: 13.5px;
+  color: var(--text-secondary, #65544B);
+  margin: 0;
+  max-width: 560px;
+}
+
+/* Kitap Durum Filtre Hapları */
+.profile-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.profile-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  color: var(--text-secondary, #65544B);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-filter-pill:hover {
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+}
+
+.profile-filter-pill.active {
+  background: var(--primary-color, #9E3E28);
+  border-color: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.status-dot.published {
+  background: #2E6F4E;
+}
+
+.status-dot.draft {
+  background: #C87D20;
+}
+
+.profile-filter-pill.active .status-dot {
+  background: #FAF6F0;
+}
+
+/* Kitap Durum Rozeti & Metrikler */
+.profile-book-cover {
+  position: relative;
+}
+
+.profile-book-status-badge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 3;
+  padding: 3.5px 9px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  backdrop-filter: blur(4px);
+}
+
+.profile-book-status-badge.published {
+  background: rgba(46, 111, 78, 0.9);
+  color: #FFFFFF;
+}
+
+.profile-book-status-badge.draft {
+  background: rgba(200, 125, 32, 0.92);
+  color: #FFFFFF;
+}
+
+.profile-book-metrics {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted, #9C8B80);
+}
+
+.profile-card-btn-publish {
+  background: var(--bg-selected, #F6E6DC);
+  color: var(--primary-color, #9E3E28);
+  border: 1px solid rgba(158, 62, 40, 0.25);
+}
+
+.profile-card-btn-publish:hover:not(:disabled) {
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+}
+
+.profile-card-btn-publish.is-published {
+  background: var(--bg-secondary, #F1E8DD);
+  color: var(--text-secondary, #65544B);
+  border-color: var(--border-color, #E8DDD1);
+}
+
+.profile-card-btn-publish.is-published:hover:not(:disabled) {
+  background: #E7DACB;
+  color: var(--text-primary, #1E1511);
+}
+
+/* Kaydedilenler Grid */
+.profile-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 20px;
+}
+
+/* Yorumlarım Listesi */
+.profile-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.profile-comment-card {
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 18px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-comment-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-color, #9E3E28);
+  box-shadow: 0 10px 24px rgba(30, 21, 17, 0.08);
+}
+
+.profile-comment-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.profile-comment-top h4 {
+  margin: 0 0 2px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+}
+
+.profile-comment-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--primary-color, #9E3E28);
+}
+
+.profile-comment-date {
+  font-size: 11.5px;
+  color: var(--text-muted, #9C8B80);
+  white-space: nowrap;
+}
+
+.profile-comment-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary, #65544B);
+}
+
+.profile-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.profile-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-tab {
+  white-space: nowrap;
+}
+
+[data-theme='dark'] .profile-hero-card {
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='dark'] .profile-secondary-btn {
+  background: #2C211B;
+  border-color: #3D2D26;
+}
+
+@media (max-width: 768px) {
+  .profile-hero-wrap,
+  .profile-analytics-empty-wrap {
+    padding: 16px 16px 20px;
+  }
+  .profile-hero-body {
+    padding: 0 18px 24px;
+  }
+  .profile-hero-name {
+    font-size: 26px;
+  }
+  .profile-espresso-stats {
+    padding: 14px 6px;
+  }
+  .profile-espresso-val {
+    font-size: 20px;
+  }
+  .profile-espresso-lbl {
+    font-size: 10.5px;
+  }
+  .profile-tabs {
+    padding: 0 16px;
+  }
+}

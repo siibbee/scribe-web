@@ -35,6 +35,31 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem("user");
   };
 
+  const updateUser = useCallback((partialFields = {}) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = prev.user
+        ? {
+            ...prev,
+            ...partialFields,
+            user: {
+              ...prev.user,
+              ...partialFields,
+            },
+          }
+        : {
+            ...prev,
+            ...partialFields,
+          };
+      try {
+        localStorage.setItem("user", JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
+
   /**
    * Giriş kontrolü yapar.
    * Kullanıcı giriş yapmamışsa uyarı modalını açar.
@@ -74,6 +99,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        updateUser,
         requireAuth,
         closeAuthPrompt,
       }}

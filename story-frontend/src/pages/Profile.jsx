@@ -8,12 +8,19 @@ import {
   uploadCover,
   getChaptersByBook,
   deleteChapter,
+  getUserProfile,
   getUserFollowers,
   getUserFollowing,
   toggleFollowUser,
+  getAuthorAnalytics,
+  getMySavedBooks,
+  getMyComments,
+  updateMyProfile,
+  toggleBookPublish,
 } from "../services/bookService";
 import { getBlockedUsers, unblockUser } from "../utils/moderation";
 import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
+import AuthorAnalyticsWeb from "../components/AuthorAnalyticsWeb";
 import Footer from "../components/Footer";
 import "./profile.css";
 
@@ -32,15 +39,45 @@ const CATEGORIES = [
   "Rastgele / Diğer",
 ];
 
+function isBookPublished(book) {
+  return book?.is_published !== false && book?.status !== "draft";
+}
+
 export default function Profile() {
-  const { user }     = useContext(AuthContext);
-  const currentUser  = user?.user;
-  const navigate     = useNavigate();
+  const { user, updateUser } = useContext(AuthContext);
+  const currentUser = user?.user || user;
+  const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("kitaplik");
-  const [books, setBooks]         = useState([]);
-  const [loading, setLoading]     = useState(false);
-  const [error, setError]         = useState(null);
+  const [books, setBooks] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [bookFilter, setBookFilter] = useState("all");
+  const [publishBusyIds, setPublishBusyIds] = useState({});
+
+  // Profil üst bilgileri & senkronize veriler
+  const [profileInfo, setProfileInfo] = useState({
+    username: currentUser?.username || currentUser?.name || "Kullanıcı",
+    email: currentUser?.email || "",
+    avatarUrl: currentUser?.avatar || currentUser?.avatar_url || "",
+    bio: currentUser?.bio || "",
+  });
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const avatarInputRef = useRef(null);
+
+  // Profili Düzenle modalı
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [profileForm, setProfileForm] = useState({ username: "", bio: "" });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
+
+  // Analitik, Kaydedilenler ve Yorumlarım
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [savedBooks, setSavedBooks] = useState([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [myComments, setMyComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
 
   // Engellenen kullanıcılar
   const [blockedList, setBlockedList] = useState([]);
@@ -52,24 +89,24 @@ export default function Profile() {
   const [followBusyIds, setFollowBusyIds] = useState({});
 
   // Kitap düzenleme durumu
-  const [editModalBook, setEditModalBook]       = useState(null);
-  const [editForm, setEditForm]                 = useState({ title: "", description: "", category: "", cover_url: "" });
-  const [editCoverFile, setEditCoverFile]       = useState(null);
+  const [editModalBook, setEditModalBook] = useState(null);
+  const [editForm, setEditForm] = useState({ title: "", description: "", category: "", cover_url: "" });
+  const [editCoverFile, setEditCoverFile] = useState(null);
   const [editCoverPreview, setEditCoverPreview] = useState(null);
-  const [editSaving, setEditSaving]             = useState(false);
-  const [editError, setEditError]               = useState("");
-  const editFileInputRef                        = useRef(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState("");
+  const editFileInputRef = useRef(null);
 
   // Kitap silme durumu
-  const [deleteModalBook, setDeleteModalBook]   = useState(null);
-  const [deleting, setDeleting]                 = useState(false);
+  const [deleteModalBook, setDeleteModalBook] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Bölüm yönetimi modalı durumu
-  const [chaptersModalBook, setChaptersModalBook]         = useState(null);
-  const [chaptersList, setChaptersList]                   = useState([]);
-  const [chaptersLoading, setChaptersLoading]             = useState(false);
-  const [confirmChapterDelete, setConfirmChapterDelete]   = useState(null);
-  const [deletingChapter, setDeletingChapter]             = useState(false);
+  const [chaptersModalBook, setChaptersModalBook] = useState(null);
+  const [chaptersList, setChaptersList] = useState([]);
+  const [chaptersLoading, setChaptersLoading] = useState(false);
+  const [confirmChapterDelete, setConfirmChapterDelete] = useState(null);
+  const [deletingChapter, setDeletingChapter] = useState(false);
 
   // Toast bildirimi
   const [toast, setToast] = useState({ show: false, type: "", msg: "" });
@@ -84,9 +121,44 @@ export default function Profile() {
     setLoading(true);
     setError(null);
     getMyBooks(currentUser.id)
-      .then(({ data }) => setBooks(data))
+      .then(({ data }) => setBooks(Array.isArray(data) ? data : []))
       .catch(() => setError("Kitaplar yüklenemedi."))
       .finally(() => setLoading(false));
+  }, [currentUser?.id]);
+
+  // Güncel profil detaylarını, analitik, kaydedilenler ve yorumları paralel çek
+  useEffect(() => {
+    if (!currentUser?.id) return;
+
+    getUserProfile(currentUser.id)
+      .then(({ data }) => {
+        if (!data) return;
+        setProfileInfo((prev) => ({
+          username: data.username || prev.username,
+          email: currentUser.email || prev.email,
+          avatarUrl: data.avatar_url || prev.avatarUrl,
+          bio: typeof data.bio === "string" ? data.bio : prev.bio,
+        }));
+      })
+      .catch(() => {});
+
+    setAnalyticsLoading(true);
+    getAuthorAnalytics()
+      .then(({ data }) => setAnalytics(data || null))
+      .catch(() => setAnalytics(null))
+      .finally(() => setAnalyticsLoading(false));
+
+    setSavedLoading(true);
+    getMySavedBooks()
+      .then(({ data }) => setSavedBooks(Array.isArray(data) ? data : []))
+      .catch(() => setSavedBooks([]))
+      .finally(() => setSavedLoading(false));
+
+    setCommentsLoading(true);
+    getMyComments()
+      .then(({ data }) => setMyComments(Array.isArray(data) ? data : []))
+      .catch(() => setMyComments([]))
+      .finally(() => setCommentsLoading(false));
   }, [currentUser?.id]);
 
   const loadFollowLists = () => {
@@ -106,6 +178,117 @@ export default function Profile() {
   useEffect(() => {
     loadFollowLists();
   }, [currentUser?.id]);
+
+  useEffect(() => {
+    setBlockedList(getBlockedUsers());
+  }, [activeTab]);
+
+  // Toplam istatistikler
+  const totalReads = Math.max(
+    books.reduce((sum, b) => sum + (Number(b.read_count) || 0), 0),
+    Number(analytics?.summary?.totalReaders) || 0
+  );
+  const publishedCount = books.filter(isBookPublished).length;
+  const draftCount = books.length - publishedCount;
+
+  const filteredBooks = books.filter((b) => {
+    if (bookFilter === "published") return isBookPublished(b);
+    if (bookFilter === "draft") return !isBookPublished(b);
+    return true;
+  });
+
+  // Profil Fotoğrafı Yükleme
+  const handleAvatarFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarUploading(true);
+    try {
+      const { data: uploadRes } = await uploadCover(file);
+      const nextUrl = uploadRes?.url;
+      if (!nextUrl) throw new Error("Fotoğraf yüklenemedi.");
+      await updateMyProfile({ avatarUrl: nextUrl });
+      setProfileInfo((prev) => ({ ...prev, avatarUrl: nextUrl }));
+      updateUser?.({ avatar: nextUrl, avatar_url: nextUrl });
+      showToast("success", "Profil fotoğrafınız güncellendi.");
+    } catch (err) {
+      showToast("error", formatUploadError(err, "Profil fotoğrafı güncellenemedi."));
+    } finally {
+      setAvatarUploading(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
+  // Profil Düzenleme Modalı
+  const handleOpenEditProfile = () => {
+    setProfileForm({
+      username: profileInfo.username || "",
+      bio: profileInfo.bio || "",
+    });
+    setProfileError("");
+    setEditProfileOpen(true);
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const cleanName = profileForm.username.trim();
+    if (!cleanName || cleanName.length < 2) {
+      setProfileError("Yazar adı en az 2 karakter olmalıdır.");
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      await updateMyProfile({
+        authorName: cleanName,
+        name: cleanName,
+        bio: profileForm.bio.trim(),
+      });
+      setProfileInfo((prev) => ({
+        ...prev,
+        username: cleanName,
+        bio: profileForm.bio.trim(),
+      }));
+      updateUser?.({
+        username: cleanName,
+        name: cleanName,
+        authorName: cleanName,
+        bio: profileForm.bio.trim(),
+      });
+      showToast("success", "Profil bilgileriniz güncellendi.");
+      setEditProfileOpen(false);
+    } catch (err) {
+      setProfileError(err.response?.data?.error || "Profil güncellenemedi.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
+
+  // Yayınla / Taslağa Al
+  const handleTogglePublish = async (e, book) => {
+    e.stopPropagation();
+    if (publishBusyIds[book.id]) return;
+    const nextPublished = !isBookPublished(book);
+    setPublishBusyIds((prev) => ({ ...prev, [book.id]: true }));
+    try {
+      await toggleBookPublish(book.id, nextPublished);
+      setBooks((prev) =>
+        prev.map((b) =>
+          b.id === book.id
+            ? { ...b, is_published: nextPublished, status: nextPublished ? "active" : "draft" }
+            : b
+        )
+      );
+      showToast(
+        "success",
+        nextPublished ? "Kitabınız yayınlandı." : "Kitabınız taslaklara alındı."
+      );
+    } catch {
+      showToast("error", "Yayın durumu güncellenemedi.");
+    } finally {
+      setPublishBusyIds((prev) => ({ ...prev, [book.id]: false }));
+    }
+  };
 
   const handleToggleFollowInProfile = async (targetUser) => {
     if (!targetUser?.id || followBusyIds[targetUser.id]) return;
@@ -136,10 +319,6 @@ export default function Profile() {
       setFollowBusyIds((prev) => ({ ...prev, [targetUser.id]: false }));
     }
   };
-
-  useEffect(() => {
-    setBlockedList(getBlockedUsers());
-  }, [activeTab]);
 
   const handleUnblock = (identifier) => {
     unblockUser(identifier);
@@ -324,70 +503,168 @@ export default function Profile() {
     }
   };
 
+  const scrollToAnalytics = () => {
+    const el = document.getElementById("analytics-section");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const displayInitial = (profileInfo.username || "S").charAt(0).toUpperCase();
+
   return (
     <>
       <div className="profile-page">
-        {/* Banner */}
-        <div className="profile-banner">
-          <div className="profile-banner-glow" />
-        </div>
-
-        {/* Profil Bilgisi */}
-        <div className="profile-info-row">
-          <div className="profile-info-left">
-            <div className="profile-avatar-ring">
-              <div className="profile-avatar">
-                {currentUser?.avatar || currentUser?.avatar_url ? (
-                  <img
-                    src={currentUser.avatar || currentUser.avatar_url}
-                    alt={currentUser.username}
-                  />
-                ) : (
-                  <span className="profile-avatar-icon">
-                    {(currentUser?.username || "S").charAt(0).toUpperCase()}
-                  </span>
-                )}
-              </div>
+        {/* Mobil Uygulama Tarzı Editöryal Profil Üst Kartı */}
+        <section className="profile-hero-wrap">
+          <div className="profile-hero-card">
+            <div className="profile-hero-banner">
+              <div className="profile-banner-glow" />
             </div>
-            <div className="profile-meta">
-              <span className="profile-eyebrow">SCRIBE PROFİLİM</span>
-              <h2 className="profile-username">{currentUser?.username || "Kullanıcı"}</h2>
-              <div className="profile-stats-row">
+
+            <div className="profile-hero-body">
+              <div className="profile-avatar-stage">
+                <div className="profile-avatar-ring">
+                  <div className="profile-avatar">
+                    {profileInfo.avatarUrl ? (
+                      <img src={profileInfo.avatarUrl} alt={profileInfo.username} />
+                    ) : (
+                      <span className="profile-avatar-icon">{displayInitial}</span>
+                    )}
+                  </div>
+                </div>
                 <button
                   type="button"
-                  className="profile-stat-pill profile-stat-btn"
+                  className="profile-avatar-camera-btn"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarUploading}
+                  title="Profil Fotoğrafını Değiştir"
+                  aria-label="Profil Fotoğrafını Değiştir"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </button>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={handleAvatarFileChange}
+                />
+              </div>
+
+              <span className="profile-verified-badge">
+                <span className="profile-verified-dot">S.</span>
+                <span>{books.length > 0 ? "DOĞRULANMIŞ YAZAR" : "SCRIBE OKURU & YAZARI"}</span>
+              </span>
+
+              <h1 className="profile-hero-name">{profileInfo.username}</h1>
+
+              {profileInfo.email && (
+                <p className="profile-hero-email">{profileInfo.email}</p>
+              )}
+
+              {profileInfo.bio ? (
+                <p className="profile-bio-text">{profileInfo.bio}</p>
+              ) : (
+                <p className="profile-bio-text is-empty">
+                  Kendini ve yazdığın türleri kısaca tanıtmak için &ldquo;Profili Düzenle&rdquo; butonunu kullanabilirsin.
+                </p>
+              )}
+
+              <div className="profile-hero-actions">
+                <button
+                  type="button"
+                  className="profile-secondary-btn"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={avatarUploading}
+                >
+                  {avatarUploading ? "Yükleniyor..." : "Fotoğrafı Değiştir"}
+                </button>
+                <button
+                  type="button"
+                  className="profile-secondary-btn"
+                  onClick={handleOpenEditProfile}
+                >
+                  Profili Düzenle
+                </button>
+                <button
+                  type="button"
+                  className="profile-new-book-btn"
+                  onClick={() => navigate("/add-book")}
+                >
+                  + Yeni Kitap Yaz
+                </button>
+              </div>
+
+              {/* İmza 4'lü Kiremit-Espresso İstatistik Şeridi */}
+              <div className="profile-espresso-stats">
+                <button
+                  type="button"
+                  className="profile-espresso-item"
                   onClick={() => setActiveTab("kitaplik")}
                 >
-                  <strong>{books.length}</strong> Kitap
+                  <span className="profile-espresso-val">{books.length}</span>
+                  <span className="profile-espresso-lbl">Kitap</span>
                 </button>
-                <span className="profile-stat-dot">•</span>
+                <span className="profile-espresso-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="profile-stat-pill profile-stat-btn"
+                  className="profile-espresso-item"
                   onClick={() => setActiveTab("takipciler")}
                 >
-                  <strong>{followersList.length}</strong> Takipçi
+                  <span className="profile-espresso-val">{followersList.length}</span>
+                  <span className="profile-espresso-lbl">Takipçi</span>
                 </button>
-                <span className="profile-stat-dot">•</span>
+                <span className="profile-espresso-sep" aria-hidden="true" />
                 <button
                   type="button"
-                  className="profile-stat-pill profile-stat-btn"
+                  className="profile-espresso-item"
                   onClick={() => setActiveTab("takip")}
                 >
-                  <strong>{followingList.length}</strong> Takip
+                  <span className="profile-espresso-val">{followingList.length}</span>
+                  <span className="profile-espresso-lbl">Takip</span>
+                </button>
+                <span className="profile-espresso-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="profile-espresso-item"
+                  onClick={scrollToAnalytics}
+                >
+                  <span className="profile-espresso-val">{totalReads}</span>
+                  <span className="profile-espresso-lbl">Okunma</span>
                 </button>
               </div>
             </div>
           </div>
+        </section>
 
-          <button
-            type="button"
-            className="profile-new-book-btn"
-            onClick={() => navigate("/add-book")}
-          >
-            + Yeni Kitap Yaz
-          </button>
-        </div>
+        {/* Yazar Analitik & Haftalık Okur Grafiği */}
+        {books.length > 0 || analyticsLoading ? (
+          <AuthorAnalyticsWeb
+            analytics={analytics}
+            loading={analyticsLoading}
+            totalReads={totalReads}
+            publishedCount={publishedCount}
+            draftCount={draftCount}
+          />
+        ) : (
+          <section className="profile-analytics-empty-wrap">
+            <div className="profile-analytics-empty">
+              <div>
+                <h3>Okur grafiklerin burada görünecek</h3>
+                <p>İlk kitabını yayınladığında haftalık okunma sayıları, tamamlanma oranı ve beğeni etkileşimlerin otomatik olarak takip edilir.</p>
+              </div>
+              <button
+                type="button"
+                className="profile-new-book-btn"
+                onClick={() => navigate("/add-book")}
+              >
+                İlk Kitabını Oluştur
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Sekmeler */}
         <div className="profile-tabs-wrap">
@@ -396,19 +673,31 @@ export default function Profile() {
               className={`profile-tab ${activeTab === "kitaplik" ? "active" : ""}`}
               onClick={() => setActiveTab("kitaplik")}
             >
-              Kitaplığım ({books.length})
+              Eserlerim ({books.length})
             </button>
             <button
-              className={`profile-tab ${activeTab === "takip" ? "active" : ""}`}
-              onClick={() => setActiveTab("takip")}
+              className={`profile-tab ${activeTab === "kaydedilenler" ? "active" : ""}`}
+              onClick={() => setActiveTab("kaydedilenler")}
             >
-              Takip Edilenler ({followingList.length})
+              Kaydedilenler ({savedBooks.length})
+            </button>
+            <button
+              className={`profile-tab ${activeTab === "yorumlarim" ? "active" : ""}`}
+              onClick={() => setActiveTab("yorumlarim")}
+            >
+              Yorumlarım ({myComments.length})
             </button>
             <button
               className={`profile-tab ${activeTab === "takipciler" ? "active" : ""}`}
               onClick={() => setActiveTab("takipciler")}
             >
               Takipçiler ({followersList.length})
+            </button>
+            <button
+              className={`profile-tab ${activeTab === "takip" ? "active" : ""}`}
+              onClick={() => setActiveTab("takip")}
+            >
+              Takip Edilenler ({followingList.length})
             </button>
             <button
               className={`profile-tab ${activeTab === "engellenenler" ? "active" : ""}`}
@@ -423,6 +712,34 @@ export default function Profile() {
         <div className="profile-content">
           {activeTab === "kitaplik" && (
             <>
+              {books.length > 0 && (
+                <div className="profile-filter-pills" role="tablist" aria-label="Kitap durum filtresi">
+                  <button
+                    type="button"
+                    className={`profile-filter-pill ${bookFilter === "all" ? "active" : ""}`}
+                    onClick={() => setBookFilter("all")}
+                  >
+                    Tümü ({books.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`profile-filter-pill ${bookFilter === "published" ? "active" : ""}`}
+                    onClick={() => setBookFilter("published")}
+                  >
+                    <span className="status-dot published" aria-hidden="true" />
+                    Yayında ({publishedCount})
+                  </button>
+                  <button
+                    type="button"
+                    className={`profile-filter-pill ${bookFilter === "draft" ? "active" : ""}`}
+                    onClick={() => setBookFilter("draft")}
+                  >
+                    <span className="status-dot draft" aria-hidden="true" />
+                    Taslaklar ({draftCount})
+                  </button>
+                </div>
+              )}
+
               {loading && (
                 <div className="profile-empty"><div className="profile-spinner" /></div>
               )}
@@ -430,57 +747,181 @@ export default function Profile() {
                 <div className="profile-empty profile-error"><p>{error}</p></div>
               )}
               {!loading && !error && books.length === 0 && (
-                <div className="profile-empty"><p>Henüz kitap eklenmedi.</p></div>
+                <div className="profile-empty">
+                  <p style={{ marginBottom: "14px" }}>Henüz kitap eklenmedi.</p>
+                  <button
+                    type="button"
+                    className="profile-new-book-btn"
+                    onClick={() => navigate("/add-book")}
+                  >
+                    + İlk Kitabını Yaz
+                  </button>
+                </div>
               )}
-              {!loading && !error && books.length > 0 && (
+              {!loading && !error && books.length > 0 && filteredBooks.length === 0 && (
+                <div className="profile-empty">
+                  <p>Bu filtrede henüz kitap bulunmuyor.</p>
+                </div>
+              )}
+              {!loading && !error && filteredBooks.length > 0 && (
                 <div className="profile-book-grid">
-                  {books.map((book) => (
+                  {filteredBooks.map((book) => {
+                    const published = isBookPublished(book);
+                    return (
+                      <div
+                        key={book.id}
+                        className="profile-book-card"
+                        onClick={() => navigate(`/books/${book.id}`)}
+                      >
+                        <div className="profile-book-cover">
+                          <span
+                            className={`profile-book-status-badge ${published ? "published" : "draft"}`}
+                          >
+                            {published ? "Yayında" : "Taslak"}
+                          </span>
+                          {getCoverUrl(book.cover_url) ? (
+                            <img src={getCoverUrl(book.cover_url)} alt={book.title} />
+                          ) : (
+                            <span className="profile-book-emoji">S.</span>
+                          )}
+                        </div>
+                        <div className="profile-book-info">
+                          <h4>{book.title}</h4>
+                          <span>{book.category}</span>
+                          <div className="profile-book-metrics">
+                            <span>{book.chapter_count || 0} Bölüm</span>
+                            <span>•</span>
+                            <span>{book.read_count || 0} Okunma</span>
+                          </div>
+                        </div>
+
+                        {/* Kitap ve Bölüm Aksiyonları */}
+                        <div className="profile-book-card-actions">
+                          <button
+                            type="button"
+                            className="profile-card-btn profile-card-btn-chapters"
+                            onClick={(e) => handleOpenChapters(e, book)}
+                            title="Bölümleri Yönet ve Bölüm Ekle"
+                          >
+                            Bölümleri Yönet
+                          </button>
+                          <button
+                            type="button"
+                            className={`profile-card-btn profile-card-btn-publish ${published ? "is-published" : ""}`}
+                            disabled={!!publishBusyIds[book.id]}
+                            onClick={(e) => handleTogglePublish(e, book)}
+                          >
+                            {published ? "Taslağa Al" : "Yayınla"}
+                          </button>
+                          <div className="profile-card-btn-subrow">
+                            <button
+                              type="button"
+                              className="profile-card-btn profile-card-btn-edit"
+                              onClick={(e) => handleOpenEdit(e, book)}
+                              title="Kitabı Düzenle"
+                            >
+                              Düzenle
+                            </button>
+                            <button
+                              type="button"
+                              className="profile-card-btn profile-card-btn-delete"
+                              onClick={(e) => handleOpenDelete(e, book)}
+                              title="Kitabı Sil"
+                            >
+                              Sil
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+
+          {activeTab === "kaydedilenler" && (
+            <>
+              {savedLoading ? (
+                <div className="profile-empty"><div className="profile-spinner" /></div>
+              ) : savedBooks.length === 0 ? (
+                <div className="profile-empty">
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#9E3E28", marginBottom: "10px" }}>S.</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>
+                    Kaydedilen Kitabınız Yok
+                  </h3>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "13.5px", maxWidth: "420px", margin: "0 auto 16px" }}>
+                    Beğendiğiniz kitapları mobil uygulamadan veya webden kaydettiğinizde burada ortak olarak listelenir.
+                  </p>
+                  <button
+                    type="button"
+                    className="profile-new-book-btn"
+                    onClick={() => navigate("/")}
+                  >
+                    Kütüphaneyi Keşfet
+                  </button>
+                </div>
+              ) : (
+                <div className="profile-saved-grid">
+                  {savedBooks.map((book) => (
                     <div
                       key={book.id}
                       className="profile-book-card"
                       onClick={() => navigate(`/books/${book.id}`)}
                     >
                       <div className="profile-book-cover">
-                        {getCoverUrl(book.cover_url) ? (
-                          <img src={getCoverUrl(book.cover_url)} alt={book.title} />
+                        {getCoverUrl(book.coverImage || book.cover_url) ? (
+                          <img src={getCoverUrl(book.coverImage || book.cover_url)} alt={book.title} />
                         ) : (
                           <span className="profile-book-emoji">S.</span>
                         )}
                       </div>
                       <div className="profile-book-info">
                         <h4>{book.title}</h4>
-                        <span>{book.category}</span>
-                      </div>
-
-                      {/* Kitap ve Bölüm Aksiyonları */}
-                      <div className="profile-book-card-actions">
-                        <button
-                          type="button"
-                          className="profile-card-btn profile-card-btn-chapters"
-                          onClick={(e) => handleOpenChapters(e, book)}
-                          title="Bölümleri Yönet ve Bölüm Ekle"
-                        >
-                          Bölümleri Yönet
-                        </button>
-                        <div className="profile-card-btn-subrow">
-                          <button
-                            type="button"
-                            className="profile-card-btn profile-card-btn-edit"
-                            onClick={(e) => handleOpenEdit(e, book)}
-                            title="Kitabı Düzenle"
-                          >
-                            Düzenle
-                          </button>
-                          <button
-                            type="button"
-                            className="profile-card-btn profile-card-btn-delete"
-                            onClick={(e) => handleOpenDelete(e, book)}
-                            title="Kitabı Sil"
-                          >
-                            Sil
-                          </button>
+                        <span>{book.author || "Scribe Yazarı"}</span>
+                        <div className="profile-book-metrics">
+                          <span>{book.genre || "Kurgu"}</span>
+                          <span>•</span>
+                          <span>{book.chaptersCount || 0} Bölüm</span>
                         </div>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {activeTab === "yorumlarim" && (
+            <>
+              {commentsLoading ? (
+                <div className="profile-empty"><div className="profile-spinner" /></div>
+              ) : myComments.length === 0 ? (
+                <div className="profile-empty">
+                  <div style={{ fontSize: "28px", fontWeight: "700", color: "#9E3E28", marginBottom: "10px" }}>S.</div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "700", marginBottom: "6px" }}>
+                    Henüz Yorum Yapmadınız
+                  </h3>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "13.5px", maxWidth: "420px", margin: "0 auto" }}>
+                    Okuduğunuz bölümlere bıraktığınız tüm satır arası ve bölüm yorumları burada listelenir.
+                  </p>
+                </div>
+              ) : (
+                <div className="profile-comments-list">
+                  {myComments.map((cmt) => (
+                    <div
+                      key={cmt.id}
+                      className="profile-comment-card"
+                      onClick={() => navigate(`/books/${cmt.storyId}`)}
+                    >
+                      <div className="profile-comment-top">
+                        <div>
+                          <h4>{cmt.storyTitle}</h4>
+                          <span className="profile-comment-meta">Bölüm {cmt.chapterNumber}</span>
+                        </div>
+                        <span className="profile-comment-date">{cmt.createdAt}</span>
+                      </div>
+                      <p className="profile-comment-text">&ldquo;{cmt.text}&rdquo;</p>
                     </div>
                   ))}
                 </div>
@@ -592,7 +1033,7 @@ export default function Profile() {
                           disabled={!!followBusyIds[item.id]}
                           onClick={() => handleToggleFollowInProfile(item)}
                         >
-                          {item.is_following ? "✓ Takip Ediliyor" : "+ Takip Et"}
+                          {item.is_following ? "Takip Ediliyor" : "+ Takip Et"}
                         </button>
                       </div>
                     </div>
@@ -643,6 +1084,72 @@ export default function Profile() {
             </div>
           )}
         </div>
+
+        {/* Profili Düzenle Modalı */}
+        {editProfileOpen && (
+          <div className="profile-modal-overlay" onClick={() => !profileSaving && setEditProfileOpen(false)}>
+            <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="profile-modal-header">
+                <h3>Profili Düzenle</h3>
+                <button
+                  className="profile-modal-close"
+                  onClick={() => setEditProfileOpen(false)}
+                  disabled={profileSaving}
+                >
+                  ✕
+                </button>
+              </div>
+
+              {profileError && <div className="profile-modal-error">{profileError}</div>}
+
+              <form onSubmit={handleSaveProfile} className="profile-modal-form">
+                <div className="profile-modal-group">
+                  <label htmlFor="profile-username-input">Yazar / Kullanıcı Adı *</label>
+                  <input
+                    id="profile-username-input"
+                    type="text"
+                    value={profileForm.username}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, username: e.target.value }))}
+                    maxLength={40}
+                    placeholder="Örn. ElifDemir"
+                    required
+                  />
+                </div>
+
+                <div className="profile-modal-group">
+                  <label htmlFor="profile-bio-input">Biyografi</label>
+                  <textarea
+                    id="profile-bio-input"
+                    rows={4}
+                    value={profileForm.bio}
+                    onChange={(e) => setProfileForm((f) => ({ ...f, bio: e.target.value }))}
+                    maxLength={220}
+                    placeholder="Kendini ve yazdığın türleri kısaca tanıt..."
+                  />
+                  <div className="profile-modal-char-count">{profileForm.bio.length}/220</div>
+                </div>
+
+                <div className="profile-modal-actions">
+                  <button
+                    type="button"
+                    className="profile-modal-btn profile-modal-btn-cancel"
+                    onClick={() => setEditProfileOpen(false)}
+                    disabled={profileSaving}
+                  >
+                    Vazgeç
+                  </button>
+                  <button
+                    type="submit"
+                    className="profile-modal-btn profile-modal-btn-save"
+                    disabled={profileSaving}
+                  >
+                    {profileSaving ? "Kaydediliyor..." : "Kaydet"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Bölüm Yönetimi Modalı */}
         {chaptersModalBook && (
@@ -734,7 +1241,7 @@ export default function Profile() {
               </div>
               <div className="profile-modal-body">
                 <p>
-                  <strong>"{confirmChapterDelete.title}"</strong> bölümünü silmek istediğinize emin misiniz?
+                  <strong>&ldquo;{confirmChapterDelete.title}&rdquo;</strong> bölümünü silmek istediğinize emin misiniz?
                 </p>
                 <p className="profile-modal-warning">Bu işlem geri alınamaz.</p>
               </div>
@@ -774,7 +1281,6 @@ export default function Profile() {
               {editError && <div className="profile-modal-error">{editError}</div>}
 
               <form onSubmit={handleSaveEdit} className="profile-modal-form">
-                {/* Kapak Yükleme */}
                 <div className="profile-modal-cover-section">
                   <div className="profile-modal-cover-preview">
                     {editCoverPreview ? (
@@ -807,7 +1313,6 @@ export default function Profile() {
                   </div>
                 </div>
 
-                {/* Kitap Başlığı */}
                 <div className="profile-modal-group">
                   <label htmlFor="edit-title">Kitap Başlığı *</label>
                   <input
@@ -821,7 +1326,6 @@ export default function Profile() {
                   />
                 </div>
 
-                {/* Kategori */}
                 <div className="profile-modal-group">
                   <label htmlFor="edit-category">Kategori *</label>
                   <select
@@ -837,7 +1341,6 @@ export default function Profile() {
                   </select>
                 </div>
 
-                {/* Açıklama */}
                 <div className="profile-modal-group">
                   <label htmlFor="edit-description">Açıklama</label>
                   <textarea
@@ -886,7 +1389,7 @@ export default function Profile() {
 
               <div className="profile-modal-body">
                 <p>
-                  <strong>"{deleteModalBook.title}"</strong> kitabını ve bu kitaba ait tüm bölümleri kalıcı olarak silmek istediğinizden emin misiniz?
+                  <strong>&ldquo;{deleteModalBook.title}&rdquo;</strong> kitabını ve bu kitaba ait tüm bölümleri kalıcı olarak silmek istediğinizden emin misiniz?
                 </p>
                 <p className="profile-modal-warning">Bu işlem geri alınamaz.</p>
               </div>
