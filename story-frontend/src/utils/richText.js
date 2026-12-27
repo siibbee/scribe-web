@@ -498,3 +498,13 @@ export function splitRichReaderParagraphs(content) {
 
   return result;
 }
+
+export function getChapterTextStats(content) {
+  const plain = stripRichFormatting(content || "");
+  const trimmed = plain.trim();
+  const characters = plain.length;
+  const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+  const estimatedPages = words === 0 ? 0 : Math.max(1, Math.ceil(words / 250));
+  const readMinutes = words === 0 ? 0 : Math.max(1, Math.ceil(words / 200));
+  return { words, characters, estimatedPages, readMinutes };
+}

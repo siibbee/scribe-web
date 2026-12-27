@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getChapterById, updateChapter } from "../services/bookService";
 import ChapterRichEditor from "../components/ChapterRichEditor";
-import { stripRichFormatting, parseMusicEmbed } from "../utils/richText";
+import { parseMusicEmbed } from "../utils/richText";
 import "./addChapter.css"; // Aynı stil dosyasını kullanıyoruz
 
 export default function EditChapter() {
@@ -154,7 +154,6 @@ export default function EditChapter() {
             onChange={(val) => setForm((f) => ({ ...f, content: val }))}
             placeholder="Bölüm içeriğini buraya yazın…"
           />
-          <p className="ac-char-count">{stripRichFormatting(form.content).length} karakter</p>
         </div>
 
         <div className="ac-divider" />

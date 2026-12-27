@@ -189,6 +189,50 @@
   border-top: 1px solid rgba(201, 59, 43, 0.2);
 }
 
+.cre-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cre-font-size-val {
+  min-width: 38px;
+  text-align: center;
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544B);
+  user-select: none;
+}
+
+.cre-stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  background: var(--card-bg, #FFFFFF);
+  border-top: 1px solid var(--border-color, #E8DDD1);
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 12.5px;
+  color: var(--text-secondary, #65544B);
+}
+
+.cre-stat-pill strong {
+  color: var(--primary-color, #9E3E28);
+  font-weight: 800;
+}
+
+.cre-stat-dot {
+  color: var(--text-muted, #9C8B80);
+  user-select: none;
+}
+
+[data-theme='dark'] .cre-stats-bar {
+  background: #271E19;
+  border-color: #35261F;
+  color: #C7B6AC;
+}
+
 [data-theme='dark'] .cre-toolbar,
 [data-theme='dark'] .cre-hint {
   background: #211915;

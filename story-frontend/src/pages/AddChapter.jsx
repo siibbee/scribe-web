@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { createChapter } from "../services/bookService";
 import ChapterRichEditor from "../components/ChapterRichEditor";
-import { stripRichFormatting, parseMusicEmbed } from "../utils/richText";
+import { parseMusicEmbed } from "../utils/richText";
 import "./addChapter.css";
 
 export default function AddChapter() {
@@ -133,7 +133,6 @@ export default function AddChapter() {
             onChange={(val) => setForm((f) => ({ ...f, content: val }))}
             placeholder="Bölüm içeriğini buraya yazın…"
           />
-          <p className="ac-char-count">{stripRichFormatting(form.content).length} karakter</p>
         </div>
 
         <div className="ac-divider" />

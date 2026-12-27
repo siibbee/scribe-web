@@ -5,6 +5,7 @@ import {
   escapeHtml,
   countChapterImages,
   MAX_CHAPTER_IMAGES,
+  getChapterTextStats,
 } from "../utils/richText";
 import { uploadCover } from "../services/bookService";
 import { formatUploadError } from "../utils/coverHelper";
@@ -29,7 +30,29 @@ export default function ChapterRichEditor({
   const [active, setActive] = useState(DEFAULT_ACTIVE);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [editorFontSize, setEditorFontSize] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("scribe_editor_font_size"));
+      if (Number.isFinite(saved) && saved >= 13 && saved <= 24) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 16;
+  });
   const imageCount = countChapterImages(value);
+  const textStats = getChapterTextStats(value);
+
+  const changeEditorFontSize = (delta) => {
+    setEditorFontSize((prev) => {
+      const next = Math.min(24, Math.max(13, prev + delta));
+      try {
+        localStorage.setItem("scribe_editor_font_size", String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Dışarıdan gelen değer değişimlerini (ör. EditChapter async yükleme) güvenli yansıt
   useEffect(() => {
@@ -350,6 +373,35 @@ export default function ChapterRichEditor({
 
         <span className="cre-sep" aria-hidden="true" />
 
+        {/* Yazı Boyutu Grubu */}
+        <div className="cre-group" aria-label="Editör yazı boyutu">
+          <button
+            type="button"
+            className="cre-btn"
+            onMouseDown={preventFocusLoss}
+            onClick={() => changeEditorFontSize(-1)}
+            disabled={editorFontSize <= 13}
+            title="Yazı boyutunu küçült"
+            aria-label="Yazı boyutunu küçült"
+          >
+            A-
+          </button>
+          <span className="cre-font-size-val">{editorFontSize}px</span>
+          <button
+            type="button"
+            className="cre-btn"
+            onMouseDown={preventFocusLoss}
+            onClick={() => changeEditorFontSize(1)}
+            disabled={editorFontSize >= 24}
+            title="Yazı boyutunu büyüt"
+            aria-label="Yazı boyutunu büyüt"
+          >
+            A+
+          </button>
+        </div>
+
+        <span className="cre-sep" aria-hidden="true" />
+
         <div className="cre-group">
           <button
             type="button"
@@ -389,6 +441,7 @@ export default function ChapterRichEditor({
       <div
         ref={editorRef}
         className="cre-editor"
+        style={{ fontSize: `${editorFontSize}px` }}
         contentEditable
         suppressContentEditableWarning
         data-placeholder={placeholder}
@@ -401,6 +454,27 @@ export default function ChapterRichEditor({
       />
 
       {uploadError && <div className="cre-upload-error">{uploadError}</div>}
+
+      <div className="cre-stats-bar" aria-live="polite">
+        <span className="cre-stat-pill">
+          <strong>{textStats.words.toLocaleString("tr-TR")}</strong> kelime
+        </span>
+        <span className="cre-stat-dot" aria-hidden="true">·</span>
+        <span className="cre-stat-pill">
+          <strong>{textStats.characters.toLocaleString("tr-TR")}</strong> harf
+        </span>
+        <span className="cre-stat-dot" aria-hidden="true">·</span>
+        <span
+          className="cre-stat-pill"
+          title="Standart kitap sayfası yaklaşık 250 kelime üzerinden hesaplanır"
+        >
+          <strong>~{textStats.estimatedPages.toLocaleString("tr-TR")}</strong> sayfa
+        </span>
+        <span className="cre-stat-dot" aria-hidden="true">·</span>
+        <span className="cre-stat-pill">
+          <strong>{textStats.readMinutes} dk</strong> tahmini okuma
+        </span>
+      </div>
 
       <div className="cre-hint">
         İpucu: Bir satırı ortalamak veya başlık yapmak için imleci o satıra getirip butonlara tıklayın. Bölüm başına en fazla {MAX_CHAPTER_IMAGES} sahne görseli ekleyebilirsiniz.
