@@ -353,7 +353,6 @@ export default function ReadChapter() {
       <div className="rc-topbar">
         <div className="rc-topbar-inner">
           <button className="rc-back-btn" onClick={() => navigate(`/books/${bookId}`)}>
-            <span>←</span>
             <span>{book?.title ? book.title : "Kitaba Dön"}</span>
           </button>
 
@@ -598,7 +597,6 @@ export default function ReadChapter() {
             onClick={() => prevChapter && navigate(`/books/${bookId}/read/${prevChapter.id}`)}
             disabled={!prevChapter}
           >
-            <span className="rc-nav-arrow">←</span>
             <span className="rc-nav-info">
               <span className="rc-nav-label">Önceki Bölüm</span>
               <span className="rc-nav-name">{prevChapter ? prevChapter.title : "İlk Bölüm"}</span>
@@ -613,7 +611,6 @@ export default function ReadChapter() {
               <span className="rc-nav-label">Sonraki Bölüm</span>
               <span className="rc-nav-name">{nextChapter ? nextChapter.title : "Son Bölüm"}</span>
             </span>
-            <span className="rc-nav-arrow">→</span>
           </button>
         </div>
       </div>

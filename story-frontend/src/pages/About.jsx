@@ -79,7 +79,7 @@ export default function About() {
                 </ul>
                 <div className="about-inline-links">
                   <Link to="/authors" className="about-action-link">
-                    Yazarlar Kataloğunu İncele →
+                    Yazarlar Kataloğunu İncele
                   </Link>
                   <Link to="/" className="about-action-link secondary">
                     Kütüphaneyi Keşfet

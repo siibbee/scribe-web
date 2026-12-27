@@ -122,7 +122,7 @@ export default function AuthorDetail() {
     <div className="author-detail-page">
       <div className="author-detail-container">
         <button className="author-back-btn" onClick={() => navigate("/authors")}>
-          ← Yazarlar Loncasına Dön
+          Yazarlar Loncasına Dön
         </button>
 
         {/* Yazar Profil Kartı */}

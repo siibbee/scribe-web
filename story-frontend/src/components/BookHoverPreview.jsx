@@ -181,7 +181,6 @@ export default function BookHoverPreview({
           onClick={() => onNavigate(book.id)}
         >
           <span>Kitabı İncele</span>
-          <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>,

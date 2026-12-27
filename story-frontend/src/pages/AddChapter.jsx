@@ -57,7 +57,7 @@ export default function AddChapter() {
 
         {/* Geri */}
         <button className="ac-back" onClick={() => navigate("/profile")}>
-          ← Profile Dön
+          Profile Dön
         </button>
 
         <p className="ac-eyebrow">Bölüm</p>

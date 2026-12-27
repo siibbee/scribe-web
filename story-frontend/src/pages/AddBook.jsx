@@ -99,7 +99,7 @@ export default function AddBook() {
     <div className="addbook-page">
       <div className="addbook-card">
         <button className="addbook-back-btn" onClick={() => navigate("/profile")}>
-          ← Yazar Profiline Dön
+          Yazar Profiline Dön
         </button>
 
         <span className="addbook-eyebrow">YENİ KİTAP</span>

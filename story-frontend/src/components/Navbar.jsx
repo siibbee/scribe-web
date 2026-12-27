@@ -281,7 +281,7 @@ export default function Navbar() {
               {currentUser ? `Merhaba, ${displayName}` : "Scribe'a Hoş Geldin"}
             </span>
             <span className="side-user-sub">
-              {currentUser ? "Profilini ve eserlerini yönet →" : "Okumak ve yazmak için giriş yap →"}
+              {currentUser ? "Profilini ve eserlerini yönet" : "Okumak ve yazmak için giriş yap"}
             </span>
           </div>
         </div>
@@ -298,28 +298,24 @@ export default function Navbar() {
             onClick={() => { setMenuOpen(false); navigate("/"); }}
           >
             <span>Ana Sayfa & Vitrin</span>
-            <span className="side-nav-arrow">→</span>
           </p>
           <p
             className={isActive("/authors") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/authors"); }}
           >
             <span>Yazarlar Loncası</span>
-            <span className="side-nav-arrow">→</span>
           </p>
           <p
             className={isActive("/search") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/search"); }}
           >
             <span>Kütüphanede Ara</span>
-            <span className="side-nav-arrow">→</span>
           </p>
           <p
             className={isActive("/about") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/about"); }}
           >
             <span>Hakkımızda &amp; İş Birliği</span>
-            <span className="side-nav-arrow">→</span>
           </p>
 
           {!user && (
@@ -327,11 +323,9 @@ export default function Navbar() {
               <div className="side-divider"></div>
               <p onClick={() => { setMenuOpen(false); navigate("/register"); }}>
                 <span>Ücretsiz Üye Ol</span>
-                <span className="side-nav-arrow">→</span>
               </p>
               <p onClick={() => { setMenuOpen(false); navigate("/login"); }}>
                 <span>Giriş Yap</span>
-                <span className="side-nav-arrow">→</span>
               </p>
             </>
           )}
@@ -344,7 +338,6 @@ export default function Navbar() {
                 onClick={() => { setMenuOpen(false); navigate("/profile"); }}
               >
                 <span>Profilim & Kitaplığım</span>
-                <span className="side-nav-arrow">→</span>
               </p>
               <p
                 className="side-logout-item"

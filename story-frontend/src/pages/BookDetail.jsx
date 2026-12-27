@@ -124,7 +124,6 @@ export default function BookDetail() {
       <div className="bd-page">
         <div className="bd-top-nav">
           <button type="button" className="bd-back-pill" onClick={() => navigate(-1)}>
-            <span>←</span>
             <span>Kütüphaneye Dön</span>
           </button>
         </div>
@@ -191,7 +190,7 @@ export default function BookDetail() {
                     </span>
                     <span className="bd-author-name">{book.author_username}</span>
                   </div>
-                  {book.author_id && <span className="bd-author-arrow">Profili Gör →</span>}
+                  {book.author_id && <span className="bd-author-arrow">Profili Gör</span>}
                 </div>
 
                 {book.author_id && !isOwnBook && (
@@ -217,7 +216,6 @@ export default function BookDetail() {
                       onClick={() => handleReadChapter(resumeChapter)}
                     >
                       <span>Kaldığın Yerden Devam Et ({resumeChapter.title || `${resumeChapter.order_number}. Bölüm`})</span>
-                      <span>→</span>
                     </button>
                     <button
                       className="bd-read-secondary-btn"
@@ -232,7 +230,6 @@ export default function BookDetail() {
                     onClick={() => handleReadChapter(chapters[0])}
                   >
                     <span>Hemen Okumaya Başla ({chapters[0].title || "1. Bölüm"})</span>
-                    <span>→</span>
                   </button>
                 )}
               </div>
@@ -282,7 +279,6 @@ export default function BookDetail() {
                         </div>
                         <span className="bd-chapter-read-action">
                           <span>Bölümü Oku</span>
-                          <span className="bd-chapter-arrow-circle">→</span>
                         </span>
                       </div>
                     );

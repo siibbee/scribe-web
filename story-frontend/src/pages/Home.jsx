@@ -202,7 +202,6 @@ export default function Home() {
               <div className="banner-actions">
                 <button className="banner-btn-primary" onClick={handleStartWriting}>
                   <span>Kitap Yazmaya Başla</span>
-                  <span className="btn-arrow">→</span>
                 </button>
 
                 {!user ? (
@@ -296,7 +295,7 @@ export default function Home() {
                           <span className="showcase-metric-item">
                             <strong>{featuredBook.read_count || 0}</strong> Okunma
                           </span>
-                          <span className="showcase-read-prompt">İncele →</span>
+                          <span className="showcase-read-prompt">İncele</span>
                         </div>
                       </div>
                     </div>
@@ -406,7 +405,6 @@ export default function Home() {
               <div className="reading-desk-actions">
                 <button type="button" className="reading-desk-resume-btn">
                   <span>Kaldığın Yerden Devam Et</span>
-                  <span>→</span>
                 </button>
               </div>
             </div>
@@ -616,7 +614,7 @@ export default function Home() {
               <p className="section-subtitle">Toplulukta öne çıkan yazarları keşfedin</p>
             </div>
             <button className="view-all-authors-btn" onClick={() => navigate("/authors")}>
-              Tümünü Gör ↗
+              Tümünü Gör
             </button>
           </div>
 
@@ -655,7 +653,7 @@ export default function Home() {
                     <span className="author-strip-books">
                       {author.book_count || 1} Kitap
                     </span>
-                    <span className="author-strip-link">Profili Gör →</span>
+                    <span className="author-strip-link">Profili Gör</span>
                   </div>
                 );
               })}
@@ -732,7 +730,6 @@ export default function Home() {
 
                     <div className="latest-card-bottom">
                       <span className="latest-card-action">Bölümü Oku</span>
-                      <span className="latest-open-arrow-pill">→</span>
                     </div>
                   </div>
                 </div>
@@ -886,7 +883,7 @@ export default function Home() {
                       <div className="phone-progress-bar">
                         <div className="phone-progress-fill" />
                       </div>
-                      <span className="phone-resume-btn">Devam Et →</span>
+                      <span className="phone-resume-btn">Devam Et</span>
                     </div>
                   </div>
 

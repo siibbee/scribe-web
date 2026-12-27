@@ -87,7 +87,7 @@ export default function Authors() {
                   <span className="author-badge">
                     {author.book_count ? `${author.book_count} Kitap` : "Yazar"}
                   </span>
-                  <span className="author-cta">Profili Gör →</span>
+                  <span className="author-cta">Profili Gör</span>
                 </div>
               );
             })}
