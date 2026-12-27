@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import { getMyBooks, getUserProfile, toggleFollowUser } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
+import AuthorBoard from "../components/AuthorBoard";
 import Footer from "../components/Footer";
 import "./authorDetail.css";
 
@@ -19,6 +20,7 @@ export default function AuthorDetail() {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followersCount, setFollowersCount] = useState(0);
   const [followLoading, setFollowLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("books");
 
   useEffect(() => {
     let active = true;
@@ -158,43 +160,65 @@ export default function AuthorDetail() {
           )}
         </div>
 
-        {/* Kitaplar */}
-        <div className="author-books-section-head">
-          <span className="author-books-eyebrow">KİTAPLAR</span>
-          <h3>Yayınlanan Kitaplar</h3>
+        {/* Sekmeler: Kitaplar & Duyuru Panosu */}
+        <div className="author-detail-tabs" role="tablist">
+          <button
+            type="button"
+            className={`author-detail-tab ${activeTab === "books" ? "active" : ""}`}
+            onClick={() => setActiveTab("books")}
+          >
+            Yayınlanan Kitaplar ({books.length})
+          </button>
+          <button
+            type="button"
+            className={`author-detail-tab ${activeTab === "board" ? "active" : ""}`}
+            onClick={() => setActiveTab("board")}
+          >
+            Duyurular &amp; Sohbet
+          </button>
         </div>
 
-        {books.length > 0 ? (
-          <div className="books-grid">
-            {books.map((book) => (
-              <div
-                key={book.id}
-                className="book-card"
-                onClick={() => navigate(`/books/${book.id}`)}
-              >
-                <div className="book-cover">
-                  {getCoverUrl(book.cover_url) ? (
-                    <img src={getCoverUrl(book.cover_url)} alt={book.title} />
-                  ) : (
-                    <div className="no-cover">S.</div>
-                  )}
-                  <div className="book-cover-spine" />
-                  <div className="book-cover-page-edge" />
-                  {book.category && (
-                    <span className="author-book-cat">{book.category}</span>
-                  )}
+        {activeTab === "books" ? (
+          books.length > 0 ? (
+            <div className="books-grid">
+              {books.map((book) => (
+                <div
+                  key={book.id}
+                  className="book-card"
+                  onClick={() => navigate(`/books/${book.id}`)}
+                >
+                  <div className="book-cover">
+                    {getCoverUrl(book.cover_url) ? (
+                      <img src={getCoverUrl(book.cover_url)} alt={book.title} />
+                    ) : (
+                      <div className="no-cover">S.</div>
+                    )}
+                    <div className="book-cover-spine" />
+                    <div className="book-cover-page-edge" />
+                    {book.category && (
+                      <span className="author-book-cat">{book.category}</span>
+                    )}
+                  </div>
+                  <div className="author-book-meta">
+                    <h3>{book.title}</h3>
+                    <span className="author-book-sub">
+                      {book.chapter_count || 0} Bölüm • {book.read_count || 0} Okunma
+                    </span>
+                  </div>
                 </div>
-                <div className="author-book-meta">
-                  <h3>{book.title}</h3>
-                  <span className="author-book-sub">
-                    {book.chapter_count || 0} Bölüm • {book.read_count || 0} Okunma
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="author-empty">Bu yazarın henüz yayınlanmış bir kitabı yok.</div>
+          )
         ) : (
-          <div className="author-empty">Bu yazarın henüz yayınlanmış bir kitabı yok.</div>
+          <div className="author-board-tab-wrap">
+            <AuthorBoard
+              ownerId={author?.id || id}
+              ownerName={displayName}
+              isOwner={Boolean(isOwnProfile)}
+            />
+          </div>
         )}
       </div>
       <Footer />

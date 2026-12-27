@@ -21,6 +21,7 @@ import {
 import { getBlockedUsers, unblockUser } from "../utils/moderation";
 import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
 import AuthorAnalyticsWeb from "../components/AuthorAnalyticsWeb";
+import AuthorBoard from "../components/AuthorBoard";
 import Footer from "../components/Footer";
 import "./profile.css";
 
@@ -676,6 +677,12 @@ export default function Profile() {
               Eserlerim ({books.length})
             </button>
             <button
+              className={`profile-tab ${activeTab === "pano" ? "active" : ""}`}
+              onClick={() => setActiveTab("pano")}
+            >
+              Duyuru Panom
+            </button>
+            <button
               className={`profile-tab ${activeTab === "kaydedilenler" ? "active" : ""}`}
               onClick={() => setActiveTab("kaydedilenler")}
             >
@@ -838,6 +845,15 @@ export default function Profile() {
                 </div>
               )}
             </>
+          )}
+
+          {activeTab === "pano" && (
+            <AuthorBoard
+              ownerId={currentUser?.id}
+              ownerName={profileInfo.username}
+              isOwner={true}
+              onNotify={showToast}
+            />
           )}
 
           {activeTab === "kaydedilenler" && (

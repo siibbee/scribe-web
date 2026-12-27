@@ -146,3 +146,12 @@ export const getMySavedBooks    = ()                => axios.get(`${MOBILE_USER_
 export const getMyComments      = ()                => axios.get(`${MOBILE_USER_API}/comments`);
 export const updateMyProfile    = (data)            => axios.put(`${MOBILE_USER_API}/profile`, data);
 export const toggleBookPublish  = (id, isPublished) => axios.put(`${MOBILE_USER_API}/story/${id}/publish`, { isPublished });
+
+// ── Author Announcement Board & Reader Q&A (Web + Mobil ortak) ──
+const BOARD_API = `${BACKEND_URL}/api/mobile/board`;
+
+export const getAuthorBoard      = (ownerId)                        => axios.get(`${BOARD_API}/${encodeURIComponent(ownerId)}`);
+export const createBoardPost     = (ownerId, content, parentId = null) => axios.post(`${BOARD_API}/${encodeURIComponent(ownerId)}`, { content, parentId });
+export const toggleBoardPostLike = (postId)                         => axios.post(`${BOARD_API}/post/${postId}/like`);
+export const toggleBoardPostPin  = (postId)                         => axios.put(`${BOARD_API}/post/${postId}/pin`);
+export const deleteBoardPost     = (postId)                         => axios.delete(`${BOARD_API}/post/${postId}`);

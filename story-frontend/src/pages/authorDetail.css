@@ -319,3 +319,44 @@
     background-position: -200% 0;
   }
 }
+
+.author-detail-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-color);
+  margin: 12px 0 26px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.author-detail-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.author-detail-tab {
+  padding: 13px 20px;
+  background: none;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.author-detail-tab:hover {
+  color: var(--primary-color);
+}
+
+.author-detail-tab.active {
+  color: var(--primary-color);
+  border-bottom-color: var(--primary-color);
+  font-weight: 800;
+}
+
+.author-board-tab-wrap {
+  padding-bottom: 32px;
+}
