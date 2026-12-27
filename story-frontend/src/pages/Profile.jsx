@@ -17,6 +17,8 @@ import {
   getMyComments,
   updateMyProfile,
   toggleBookPublish,
+  changeMyEmail,
+  changeMyPassword,
 } from "../services/bookService";
 import { getBlockedUsers, unblockUser } from "../utils/moderation";
 import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
@@ -71,6 +73,18 @@ export default function Profile() {
   const [profileForm, setProfileForm] = useState({ username: "", bio: "" });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState("");
+
+  // Hesap Güvenliği (E-posta & Şifre Değiştirme) modalı
+  const [securityModalOpen, setSecurityModalOpen] = useState(false);
+  const [securityTab, setSecurityTab] = useState("email");
+  const [emailForm, setEmailForm] = useState({ newEmail: "", currentPassword: "" });
+  const [passwordForm, setPasswordForm] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [securitySaving, setSecuritySaving] = useState(false);
+  const [securityError, setSecurityError] = useState("");
 
   // Analitik, Kaydedilenler ve Yorumlarım
   const [analytics, setAnalytics] = useState(null);
@@ -227,6 +241,93 @@ export default function Profile() {
     });
     setProfileError("");
     setEditProfileOpen(true);
+  };
+
+  // Hesap Güvenliği Modalı (E-posta & Şifre)
+  const handleOpenSecurityModal = (tab = "email") => {
+    setSecurityTab(tab);
+    setEmailForm({ newEmail: "", currentPassword: "" });
+    setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    setSecurityError("");
+    setSecurityModalOpen(true);
+  };
+
+  const handleCloseSecurityModal = () => {
+    if (securitySaving) return;
+    setSecurityModalOpen(false);
+    setSecurityError("");
+  };
+
+  const handleSaveEmail = async (e) => {
+    e.preventDefault();
+    const cleanEmail = emailForm.newEmail.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setSecurityError("Lütfen geçerli bir e-posta adresi giriniz.");
+      return;
+    }
+    if (!emailForm.currentPassword) {
+      setSecurityError("Güvenlik için lütfen mevcut şifrenizi giriniz.");
+      return;
+    }
+
+    setSecuritySaving(true);
+    setSecurityError("");
+    try {
+      const { data } = await changeMyEmail({
+        newEmail: cleanEmail,
+        currentPassword: emailForm.currentPassword,
+      });
+      const updatedEmail = data?.user?.email || cleanEmail;
+      setProfileInfo((prev) => ({ ...prev, email: updatedEmail }));
+      updateUser?.({
+        email: updatedEmail,
+        ...(data?.token ? { token: data.token } : {}),
+      });
+      showToast("success", "E-posta adresiniz başarıyla güncellendi!");
+      setSecurityModalOpen(false);
+      setEmailForm({ newEmail: "", currentPassword: "" });
+    } catch (err) {
+      setSecurityError(
+        err.response?.data?.error || "E-posta adresi güncellenemedi."
+      );
+    } finally {
+      setSecuritySaving(false);
+    }
+  };
+
+  const handleSavePassword = async (e) => {
+    e.preventDefault();
+    if (!passwordForm.currentPassword) {
+      setSecurityError("Lütfen mevcut şifrenizi giriniz.");
+      return;
+    }
+    if (!passwordForm.newPassword || passwordForm.newPassword.length < 6) {
+      setSecurityError("Yeni şifreniz en az 6 karakter olmalıdır.");
+      return;
+    }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      setSecurityError("Yeni şifreler birbiriyle eşleşmiyor.");
+      return;
+    }
+
+    setSecuritySaving(true);
+    setSecurityError("");
+    try {
+      await changeMyPassword({
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
+      showToast("success", "Şifreniz başarıyla güncellendi!");
+      setSecurityModalOpen(false);
+      setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch (err) {
+      setSecurityError(
+        err.response?.data?.error || "Şifre güncellenemedi."
+      );
+    } finally {
+      setSecuritySaving(false);
+    }
   };
 
   const handleSaveProfile = async (e) => {
@@ -588,6 +689,13 @@ export default function Profile() {
                   onClick={handleOpenEditProfile}
                 >
                   Profili Düzenle
+                </button>
+                <button
+                  type="button"
+                  className="profile-secondary-btn"
+                  onClick={() => handleOpenSecurityModal("email")}
+                >
+                  E-posta &amp; Şifre
                 </button>
                 <button
                   type="button"
@@ -1100,6 +1208,171 @@ export default function Profile() {
             </div>
           )}
         </div>
+
+        {/* Hesap Güvenliği Modalı (E-posta & Şifre Değiştirme) */}
+        {securityModalOpen && (
+          <div className="profile-modal-overlay" onClick={handleCloseSecurityModal}>
+            <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="profile-modal-header">
+                <h3>Hesap Güvenliği</h3>
+                <button
+                  className="profile-modal-close"
+                  onClick={handleCloseSecurityModal}
+                  disabled={securitySaving}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="security-tabs">
+                <button
+                  type="button"
+                  className={`security-tab-btn ${securityTab === "email" ? "active" : ""}`}
+                  onClick={() => {
+                    setSecurityTab("email");
+                    setSecurityError("");
+                  }}
+                >
+                  E-posta Değiştir
+                </button>
+                <button
+                  type="button"
+                  className={`security-tab-btn ${securityTab === "password" ? "active" : ""}`}
+                  onClick={() => {
+                    setSecurityTab("password");
+                    setSecurityError("");
+                  }}
+                >
+                  Şifre Değiştir
+                </button>
+              </div>
+
+              {securityError && <div className="profile-modal-error">{securityError}</div>}
+
+              {securityTab === "email" ? (
+                <form onSubmit={handleSaveEmail} className="profile-modal-form">
+                  <div className="security-current-email">
+                    <span>Mevcut e-posta:</span>
+                    <strong>{profileInfo.email || "—"}</strong>
+                  </div>
+
+                  <div className="profile-modal-group">
+                    <label htmlFor="security-new-email">Yeni E-posta Adresi *</label>
+                    <input
+                      id="security-new-email"
+                      type="email"
+                      value={emailForm.newEmail}
+                      onChange={(e) => setEmailForm((f) => ({ ...f, newEmail: e.target.value }))}
+                      placeholder="ornek@eposta.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-modal-group">
+                    <label htmlFor="security-email-password">Mevcut Şifreniz *</label>
+                    <input
+                      id="security-email-password"
+                      type="password"
+                      value={emailForm.currentPassword}
+                      onChange={(e) =>
+                        setEmailForm((f) => ({ ...f, currentPassword: e.target.value }))
+                      }
+                      placeholder="Doğrulama için mevcut şifreniz"
+                      autoComplete="current-password"
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-modal-actions">
+                    <button
+                      type="button"
+                      className="profile-modal-btn profile-modal-btn-cancel"
+                      onClick={handleCloseSecurityModal}
+                      disabled={securitySaving}
+                    >
+                      Vazgeç
+                    </button>
+                    <button
+                      type="submit"
+                      className="profile-modal-btn profile-modal-btn-save"
+                      disabled={securitySaving}
+                    >
+                      {securitySaving ? "Güncelleniyor..." : "E-postayı Güncelle"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleSavePassword} className="profile-modal-form">
+                  <div className="profile-modal-group">
+                    <label htmlFor="security-current-password">Mevcut Şifreniz *</label>
+                    <input
+                      id="security-current-password"
+                      type="password"
+                      value={passwordForm.currentPassword}
+                      onChange={(e) =>
+                        setPasswordForm((f) => ({ ...f, currentPassword: e.target.value }))
+                      }
+                      placeholder="Mevcut şifreniz"
+                      autoComplete="current-password"
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-modal-group">
+                    <label htmlFor="security-new-password">Yeni Şifre (en az 6 karakter) *</label>
+                    <input
+                      id="security-new-password"
+                      type="password"
+                      value={passwordForm.newPassword}
+                      onChange={(e) =>
+                        setPasswordForm((f) => ({ ...f, newPassword: e.target.value }))
+                      }
+                      placeholder="Yeni şifreniz"
+                      autoComplete="new-password"
+                      minLength={6}
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-modal-group">
+                    <label htmlFor="security-confirm-password">Yeni Şifre Tekrar *</label>
+                    <input
+                      id="security-confirm-password"
+                      type="password"
+                      value={passwordForm.confirmPassword}
+                      onChange={(e) =>
+                        setPasswordForm((f) => ({ ...f, confirmPassword: e.target.value }))
+                      }
+                      placeholder="Yeni şifrenizi tekrar giriniz"
+                      autoComplete="new-password"
+                      minLength={6}
+                      required
+                    />
+                  </div>
+
+                  <div className="profile-modal-actions">
+                    <button
+                      type="button"
+                      className="profile-modal-btn profile-modal-btn-cancel"
+                      onClick={handleCloseSecurityModal}
+                      disabled={securitySaving}
+                    >
+                      Vazgeç
+                    </button>
+                    <button
+                      type="submit"
+                      className="profile-modal-btn profile-modal-btn-save"
+                      disabled={securitySaving}
+                    >
+                      {securitySaving ? "Güncelleniyor..." : "Şifreyi Güncelle"}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Profili Düzenle Modalı */}
         {editProfileOpen && (

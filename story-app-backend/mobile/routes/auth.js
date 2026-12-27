@@ -474,9 +474,9 @@ router.post('/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'Doğrulama kodu geçersiz veya süresi dolmuş. Lütfen tekrar kod isteyin.' });
     }
 
-    // Yeni şifreyi hashle ve güncelle
+    // Yeni şifreyi hashle ve güncelle (web ve mobil ortak uyumluluk için her iki kolon da güncellenir)
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password_hash = $1 WHERE LOWER(email) = $2', [passwordHash, cleanEmail]);
+    await pool.query('UPDATE users SET password_hash = $1, password = $1 WHERE LOWER(email) = $2', [passwordHash, cleanEmail]);
 
     // Kullanılan reset kodunu sil
     await pool.query('DELETE FROM password_resets WHERE email = $1', [cleanEmail]);
@@ -485,6 +485,135 @@ router.post('/reset-password', async (req, res) => {
   } catch (err) {
     console.error('Şifre sıfırlama hatası:', err);
     res.status(500).json({ error: 'Sunucu hatası oluştu.' });
+  }
+});
+
+// 7. E-POSTA DEĞİŞTİR (OTURUM AÇIK KULLANICI - MEVCUT ŞİFRE İLE DOĞRULAMA)
+router.put('/change-email', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { currentPassword, newEmail } = req.body;
+
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      return res.status(400).json({ error: 'Lütfen mevcut şifrenizi giriniz.' });
+    }
+
+    if (!newEmail || !newEmail.trim()) {
+      return res.status(400).json({ error: 'Lütfen yeni e-posta adresinizi giriniz.' });
+    }
+
+    const cleanEmail = newEmail.toLowerCase().trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Lütfen geçerli bir e-posta adresi giriniz (Örn: ad@ornek.com).' });
+    }
+
+    const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    }
+
+    const user = userResult.rows[0];
+    const storedHash = user.password_hash || user.password;
+    const isMatch = storedHash ? await bcrypt.compare(currentPassword, storedHash) : false;
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Mevcut şifreniz yanlış.' });
+    }
+
+    if (cleanEmail === (user.email || '').toLowerCase().trim()) {
+      return res.status(400).json({ error: 'Yeni e-posta adresi mevcut e-posta adresinizle aynı olamaz.' });
+    }
+
+    const existing = await pool.query(
+      'SELECT id FROM users WHERE LOWER(email) = $1 AND id <> $2',
+      [cleanEmail, userId]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'Bu e-posta adresi başka bir hesap tarafından kullanılıyor.' });
+    }
+
+    const updateResult = await pool.query(
+      `UPDATE users
+       SET email = $1
+       WHERE id = $2
+       RETURNING id, email, name, author_name, avatar_url, bio, role;`,
+      [cleanEmail, userId]
+    );
+
+    const updated = updateResult.rows[0];
+    const userRole = resolveUserRole(updated);
+    const token = jwt.sign(
+      { id: updated.id, email: updated.email, role: userRole, authorName: updated.author_name },
+      process.env.JWT_SECRET || 'storyflow_super_secret_jwt_key_2025',
+      { expiresIn: '30d' }
+    );
+
+    res.json({
+      success: true,
+      message: 'E-posta adresiniz başarıyla güncellendi!',
+      token,
+      user: {
+        id: updated.id.toString(),
+        email: updated.email,
+        name: updated.name,
+        authorName: updated.author_name,
+        avatarUrl: updated.avatar_url,
+        bio: updated.bio,
+        role: userRole,
+      },
+    });
+  } catch (err) {
+    console.error('E-posta değiştirme hatası:', err);
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'Bu e-posta adresi başka bir hesap tarafından kullanılıyor.' });
+    }
+    res.status(500).json({ error: 'E-posta güncellenirken sunucu hatası oluştu.' });
+  }
+});
+
+// 8. ŞİFRE DEĞİŞTİR (OTURUM AÇIK KULLANICI - MEVCUT ŞİFRE İLE DOĞRULAMA)
+router.put('/change-password', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || typeof currentPassword !== 'string') {
+      return res.status(400).json({ error: 'Lütfen mevcut şifrenizi giriniz.' });
+    }
+
+    if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
+      return res.status(400).json({ error: 'Yeni şifreniz en az 6 karakter olmalıdır.' });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'Yeni şifreniz mevcut şifrenizle aynı olamaz.' });
+    }
+
+    const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'Kullanıcı bulunamadı.' });
+    }
+
+    const user = userResult.rows[0];
+    const storedHash = user.password_hash || user.password;
+    const isMatch = storedHash ? await bcrypt.compare(currentPassword, storedHash) : false;
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Mevcut şifreniz yanlış.' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await pool.query(
+      'UPDATE users SET password_hash = $1, password = $1 WHERE id = $2',
+      [passwordHash, userId]
+    );
+
+    res.json({
+      success: true,
+      message: 'Şifreniz başarıyla güncellendi!',
+    });
+  } catch (err) {
+    console.error('Şifre değiştirme hatası:', err);
+    res.status(500).json({ error: 'Şifre güncellenirken sunucu hatası oluştu.' });
   }
 });
 

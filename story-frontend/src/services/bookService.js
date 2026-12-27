@@ -155,3 +155,9 @@ export const createBoardPost     = (ownerId, content, parentId = null) => axios.
 export const toggleBoardPostLike = (postId)                         => axios.post(`${BOARD_API}/post/${postId}/like`);
 export const toggleBoardPostPin  = (postId)                         => axios.put(`${BOARD_API}/post/${postId}/pin`);
 export const deleteBoardPost     = (postId)                         => axios.delete(`${BOARD_API}/post/${postId}`);
+
+// ── Account Security (E-posta & Şifre Değiştirme — Web + Mobil ortak) ──
+const MOBILE_AUTH_API = `${BACKEND_URL}/api/mobile/auth`;
+
+export const changeMyEmail    = (data) => axios.put(`${MOBILE_AUTH_API}/change-email`, data);
+export const changeMyPassword = (data) => axios.put(`${MOBILE_AUTH_API}/change-password`, data);

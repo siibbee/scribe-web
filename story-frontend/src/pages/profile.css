@@ -1627,3 +1627,69 @@
     padding: 0 16px;
   }
 }
+
+/* ── Hesap Güvenliği Modalı (E-posta & Şifre Değiştir) ── */
+.security-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  margin: 0 24px 4px;
+  background: var(--bg-secondary, #F4ECE3);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 14px;
+}
+
+.security-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544B);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.security-tab-btn:hover {
+  color: var(--text-primary, #1F1713);
+}
+
+.security-tab-btn.active {
+  background: var(--card-bg, #FFFFFF);
+  color: var(--primary-color, #9E3E28);
+  box-shadow: 0 4px 12px rgba(30, 21, 17, 0.08);
+}
+
+.security-current-email {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--bg-secondary, #F8F1EA);
+  border: 1px solid var(--border-color, #E8DDD1);
+  font-size: 13px;
+  color: var(--text-secondary, #65544B);
+}
+
+.security-current-email strong {
+  color: var(--text-primary, #1F1713);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+[data-theme='dark'] .security-tabs,
+[data-theme='dark'] .security-current-email {
+  background: #2C211B;
+  border-color: #3D2D26;
+}
+
+[data-theme='dark'] .security-tab-btn.active {
+  background: #3B2B23;
+  color: #FAF6F0;
+}
