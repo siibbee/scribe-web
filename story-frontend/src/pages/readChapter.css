@@ -374,6 +374,56 @@
   -webkit-touch-callout: none;
 }
 
+.rc-para-text.align-center {
+  text-align: center;
+}
+
+.rc-para-text.align-right {
+  text-align: right;
+}
+
+.rc-para-text.align-left {
+  text-align: left;
+}
+
+.rc-para-text.align-justify {
+  text-align: justify;
+}
+
+.rc-para-text.is-heading {
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.28em !important;
+  line-height: 1.4;
+  letter-spacing: -0.2px;
+  padding: 6px 0;
+}
+
+.rc-para-text.is-heading.align-left {
+  text-align: left;
+}
+
+.rc-para-text.is-heading.align-right {
+  text-align: right;
+}
+
+.rc-para-text.is-heading.align-justify {
+  text-align: justify;
+}
+
+.rc-para-text strong {
+  font-weight: 800;
+}
+
+.rc-para-text em {
+  font-style: italic;
+}
+
+.rc-para-text u {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .rc-comment-icon {
   flex-shrink: 0;
   margin-top: 6px;

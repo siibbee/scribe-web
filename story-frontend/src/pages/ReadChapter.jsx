@@ -13,40 +13,19 @@ import {
 import { containsProfanity } from "../utils/contentFilter";
 import { isUserBlocked, blockUser } from "../utils/moderation";
 import { getCoverUrl } from "../utils/coverHelper";
+import { splitRichReaderParagraphs, parseInlineTokens } from "../utils/richText";
 import "./readChapter.css";
 
-// Metni cümle/nokta sınırlarına göre ayırır (cümlenin ortasında bölünmeyi engeller)
-function splitIntoCommentParagraphs(text) {
-  if (!text || typeof text !== "string") return [];
-
-  const blocks = text.split(/\r?\n\s*\r?\n/);
-  const result = [];
-  const ABBREVS = ["dr", "prof", "av", "vb", "vs", "al"];
-
-  for (const block of blocks) {
-    const trimmed = block.trim();
-    if (!trimmed) continue;
-
-    const oneLine = trimmed.replace(/\r?\n+/g, " ").replace(/\s+/g, " ");
-    const rawSentences = oneLine.split(/(?<=[.!?…]["'”’)]?)\s+/);
-
-    const merged = [];
-    for (let i = 0; i < rawSentences.length; i++) {
-      const s = rawSentences[i].trim();
-      if (!s) continue;
-
-      const lastWord = s.replace(/[.!?…]+$/, "").split(/\s+/).pop()?.toLowerCase() || "";
-      if (ABBREVS.includes(lastWord) && i < rawSentences.length - 1) {
-        rawSentences[i + 1] = s + " " + rawSentences[i + 1];
-      } else {
-        merged.push(s);
-      }
-    }
-
-    result.push(...merged);
-  }
-
-  return result.length > 0 ? result : [text.trim()];
+function renderFormattedInline(text) {
+  const tokens = parseInlineTokens(text);
+  if (tokens.length === 0) return text;
+  return tokens.map((tok, idx) => {
+    let node = tok.text;
+    if (tok.underline) node = <u key={`u-${idx}`}>{node}</u>;
+    if (tok.italic) node = <em key={`i-${idx}`}>{node}</em>;
+    if (tok.bold) node = <strong key={`b-${idx}`}>{node}</strong>;
+    return <span key={idx}>{node}</span>;
+  });
 }
 
 export default function ReadChapter() {
@@ -226,7 +205,7 @@ export default function ReadChapter() {
   const nextChapter = currentIndex < chapters.length - 1 ? chapters[currentIndex + 1] : null;
 
   const paragraphs = chapter.content
-    ? splitIntoCommentParagraphs(chapter.content)
+    ? splitRichReaderParagraphs(chapter.content)
     : [];
 
   const commentsForPara = (idx) => {
@@ -404,15 +383,17 @@ export default function ReadChapter() {
             paragraphs.map((para, i) => {
               const paraCmts = commentsForPara(i);
               const isActive = activePanel?.index === i;
+              const alignClass = para.align ? `align-${para.align}` : "";
+              const headingClass = para.isHeading ? "is-heading" : "";
               return (
                 <div key={i} className="rc-para-wrap">
                   <div className={`rc-para-row ${isActive ? "active" : ""}`}>
                     <p
-                      className="rc-para-text"
+                      className={`rc-para-text ${alignClass} ${headingClass}`.trim()}
                       style={{ fontSize: `${fontSize}px` }}
                       onClick={() => handleParagraphClick(i)}
                     >
-                      {para}
+                      {renderFormattedInline(para.text)}
                     </p>
                     <button
                       className={`rc-comment-icon ${paraCmts.length > 0 ? "has-comments" : ""} ${isActive ? "active" : ""}`}
