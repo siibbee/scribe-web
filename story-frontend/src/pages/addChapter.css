@@ -225,3 +225,49 @@
   .ac-card { padding: 36px 22px; }
   .ac-title { font-size: 28px; }
 }
+
+.ac-music-box {
+  margin-bottom: 24px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-secondary, #F1E8DD);
+  border: 1px solid var(--border-color, #E8DDD1);
+}
+
+.ac-music-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.ac-music-badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.ac-music-badge.ok {
+  background: var(--success-light, #EAF4EE);
+  color: var(--success-color, #2E6F4E);
+}
+
+.ac-music-badge.err {
+  background: var(--error-light, #FDF2F0);
+  color: var(--error-color, #C93B2B);
+}
+
+.ac-music-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .ac-music-grid {
+    grid-template-columns: 1fr;
+  }
+}

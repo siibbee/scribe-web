@@ -14,6 +14,7 @@ import { containsProfanity } from "../utils/contentFilter";
 import { isUserBlocked, blockUser } from "../utils/moderation";
 import { getCoverUrl } from "../utils/coverHelper";
 import { splitRichReaderParagraphs, parseInlineTokens } from "../utils/richText";
+import ChapterMusicPlayer from "../components/ChapterMusicPlayer";
 import "./readChapter.css";
 
 function renderFormattedInline(text) {
@@ -376,11 +377,26 @@ export default function ReadChapter() {
           <div className="rc-divider" />
         </div>
 
+        <ChapterMusicPlayer musicUrl={chapter.music_url} musicTitle={chapter.music_title} />
+
         <div className="rc-body">
           {paragraphs.length === 0 ? (
             <p className="rc-empty">Bu bölümde henüz içerik yok.</p>
           ) : (
             paragraphs.map((para, i) => {
+              if (para.imageUrl) {
+                return (
+                  <figure key={i} className="rc-story-figure">
+                    <img
+                      src={para.imageUrl}
+                      alt="Bölüm görseli"
+                      className="rc-story-image"
+                      loading="lazy"
+                      draggable={false}
+                    />
+                  </figure>
+                );
+              }
               const paraCmts = commentsForPara(i);
               const isActive = activePanel?.index === i;
               const alignClass = para.align ? `align-${para.align}` : "";

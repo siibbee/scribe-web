@@ -424,6 +424,24 @@
   text-underline-offset: 3px;
 }
 
+.rc-story-figure {
+  margin: 26px auto;
+  display: flex;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rc-story-image {
+  max-width: min(100%, 560px);
+  max-height: 540px;
+  width: auto;
+  height: auto;
+  border-radius: 16px;
+  display: block;
+  box-shadow: 0 12px 32px rgba(30, 21, 17, 0.14);
+}
+
 .rc-comment-icon {
   flex-shrink: 0;
   margin-top: 6px;

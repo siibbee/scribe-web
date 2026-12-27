@@ -5,12 +5,47 @@ const { notifyNewChapter } = require('../services/pushService');
 
 const router = express.Router();
 
+// Bölüm müziği kolonlarını garantiye al
+pool
+  .query(`
+    ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_url TEXT;
+    ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_title TEXT;
+  `)
+  .catch(() => {});
+
+function sanitizeMusicUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    const allowed =
+      host === 'youtube.com' ||
+      host === 'www.youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'music.youtube.com' ||
+      host === 'youtu.be' ||
+      host === 'open.spotify.com';
+    return allowed ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeMusicTitle(rawTitle) {
+  if (!rawTitle || typeof rawTitle !== 'string') return null;
+  const trimmed = rawTitle.trim().slice(0, 120);
+  return trimmed || null;
+}
+
 // 1. KİTABIN BÖLÜMLERİNİ GETİR
 router.get('/story/:storyId', async (req, res) => {
   try {
     const { storyId } = req.params;
     const result = await pool.query(
-      `SELECT id, story_id, chapter_number, title, content, created_at, updated_at
+      `SELECT id, story_id, chapter_number, title, content, music_url, music_title, created_at, updated_at
        FROM chapters
        WHERE story_id = $1
        ORDER BY chapter_number ASC`,
@@ -23,6 +58,8 @@ router.get('/story/:storyId', async (req, res) => {
       chapterNumber: row.chapter_number,
       title: row.title,
       content: row.content,
+      musicUrl: row.music_url || null,
+      musicTitle: row.music_title || null,
       createdAt: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR') : 'Bugün',
     }));
 
@@ -52,7 +89,9 @@ router.get('/:id', async (req, res) => {
 router.post('/story/:storyId', requireAuth, async (req, res) => {
   try {
     const { storyId } = req.params;
-    const { chapterNumber, title, content } = req.body;
+    const { chapterNumber, title, content, musicUrl, music_url, musicTitle, music_title } = req.body;
+    const cleanMusicUrl = sanitizeMusicUrl(musicUrl ?? music_url);
+    const cleanMusicTitle = sanitizeMusicTitle(musicTitle ?? music_title);
 
     if (!title || !content) {
       return res.status(400).json({ error: 'Bölüm başlığı ve içeriği zorunludur.' });
@@ -78,10 +117,10 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
 
     // Bölümü kaydet (Web uyumlu book_id ve order_number ile)
     const chRes = await pool.query(
-      `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content)
-       VALUES ($1, $1, $2, $2, $3, $4)
+      `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content, music_url, music_title)
+       VALUES ($1, $1, $2, $2, $3, $4, $5, $6)
        RETURNING *;`,
-      [storyId, finalNum, title.trim(), content.trim()]
+      [storyId, finalNum, title.trim(), content.trim(), cleanMusicUrl, cleanMusicTitle]
     );
     const newChapter = chRes.rows[0];
 
@@ -105,6 +144,8 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
         chapterNumber: newChapter.chapter_number,
         title: newChapter.title,
         content: newChapter.content,
+        musicUrl: newChapter.music_url || null,
+        musicTitle: newChapter.music_title || null,
         createdAt: new Date().toLocaleDateString('tr-TR'),
       },
     });
@@ -118,7 +159,11 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
 router.put('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, content, chapterNumber } = req.body;
+    const { title, content, chapterNumber, musicUrl, music_url, musicTitle, music_title } = req.body;
+    const hasMusicUrl = musicUrl !== undefined || music_url !== undefined;
+    const hasMusicTitle = musicTitle !== undefined || music_title !== undefined;
+    const cleanMusicUrl = hasMusicUrl ? sanitizeMusicUrl(musicUrl ?? music_url) : undefined;
+    const cleanMusicTitle = hasMusicTitle ? sanitizeMusicTitle(musicTitle ?? music_title) : undefined;
 
     // Yetki kontrolü (Bölümün ait olduğu hikayenin yazarı mı?)
     const checkRes = await pool.query(
@@ -141,10 +186,21 @@ router.put('/:id', requireAuth, async (req, res) => {
        SET title = COALESCE($1, title),
            content = COALESCE($2, content),
            chapter_number = COALESCE($3, chapter_number),
+           music_url = CASE WHEN $5 THEN $6 ELSE music_url END,
+           music_title = CASE WHEN $7 THEN $8 ELSE music_title END,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $4
        RETURNING *;`,
-      [title?.trim(), content?.trim(), chapterNumber, id]
+      [
+        title?.trim(),
+        content?.trim(),
+        chapterNumber,
+        id,
+        hasMusicUrl,
+        cleanMusicUrl ?? null,
+        hasMusicTitle,
+        cleanMusicTitle ?? null,
+      ]
     );
 
     res.json({ message: 'Bölüm güncellendi!', chapter: updated.rows[0] });

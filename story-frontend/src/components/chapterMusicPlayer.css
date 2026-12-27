@@ -1,0 +1,144 @@
+/* src/components/chapterMusicPlayer.css — Scribe Editorial Chapter Music Bar */
+
+.cmp-card {
+  margin: 0 auto 34px;
+  max-width: 580px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(30, 21, 17, 0.05);
+}
+
+.cmp-bar {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cmp-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cmp-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #9E3E28 0%, #BC563E 100%);
+  color: #FAF6F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cmp-icon-box.spotify {
+  background: linear-gradient(135deg, #1DB954 0%, #158A3E 100%);
+}
+
+.cmp-meta {
+  min-width: 0;
+  text-align: left;
+}
+
+.cmp-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.cmp-eyebrow {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--primary-color, #9E3E28);
+}
+
+.cmp-provider {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--text-muted, #9C8B80);
+}
+
+.cmp-title {
+  margin: 0;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmp-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.cmp-toggle-btn {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: none;
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.cmp-toggle-btn:hover {
+  background: var(--primary-hover, #782B19);
+  transform: translateY(-1px);
+}
+
+.cmp-toggle-btn.open {
+  background: var(--bg-secondary, #F1E8DD);
+  color: var(--text-primary, #1E1511);
+  border: 1px solid var(--border-color, #E8DDD1);
+}
+
+.cmp-ext-link {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544B);
+  text-decoration: none;
+  padding: 6px 8px;
+}
+
+.cmp-ext-link:hover {
+  color: var(--primary-color, #9E3E28);
+  text-decoration: underline;
+}
+
+.cmp-embed-wrap {
+  padding: 0 12px 12px;
+}
+
+.cmp-iframe {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  display: block;
+  background: #18120F;
+}
+
+[data-theme='dark'] .cmp-card {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 520px) {
+  .cmp-ext-link {
+    display: none;
+  }
+}

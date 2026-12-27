@@ -171,7 +171,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
 
     // Hikayenin Bölümlerini Getir
     const chaptersResult = await pool.query(
-      `SELECT id, story_id, chapter_number, title, content, created_at, updated_at
+      `SELECT id, story_id, chapter_number, title, content, music_url, music_title, created_at, updated_at
        FROM chapters 
        WHERE story_id = $1
        ORDER BY chapter_number ASC`,
@@ -184,6 +184,8 @@ router.get('/:id', optionalAuth, async (req, res) => {
       chapterNumber: ch.chapter_number,
       title: ch.title,
       content: ch.content,
+      musicUrl: ch.music_url || null,
+      musicTitle: ch.music_title || null,
       createdAt: ch.created_at ? new Date(ch.created_at).toLocaleDateString('tr-TR') : 'Bugün',
     }));
 

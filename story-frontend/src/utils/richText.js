@@ -1,10 +1,90 @@
 // Ortak Çapraz Platform Bölüm Biçimlendirme Yardımcısı (Web + Mobil)
-// Desteklenen blok etiketleri: [center]...[/center], [right]...[/right], [left]...[/left], [justify]...[/justify], [h]...[/h]
+// Desteklenen blok etiketleri: [center]...[/center], [right]...[/right], [left]...[/left], [justify]...[/justify], [h]...[/h], [img]URL[/img]
 // Desteklenen satır içi işaretler: **kalın**, *italik*, __altı çizili__
+
+export const MAX_CHAPTER_IMAGES = 5;
 
 const ALIGN_TAGS = ["center", "right", "left", "justify"];
 const BLOCK_TAG_RE = /^\[(center|right|left|justify|h)\]([\s\S]*)\[\/\1\]$/i;
+const IMG_TAG_RE = /^\[img\](https?:\/\/[^\s\[\]]+)\[\/img\]$/i;
 const ABBREVS = ["dr", "prof", "av", "vb", "vs", "al"];
+
+export function isSafeImageUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const trimmed = url.trim();
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function countChapterImages(content) {
+  if (!content || typeof content !== "string") return 0;
+  const matches = content.match(/\[img\]https?:\/\/[^\s\[\]]+\[\/img\]/gi);
+  return matches ? matches.length : 0;
+}
+
+export function parseMusicEmbed(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+
+  const host = parsed.hostname.toLowerCase();
+
+  // YouTube
+  if (
+    host === "youtube.com" ||
+    host === "www.youtube.com" ||
+    host === "m.youtube.com" ||
+    host === "music.youtube.com" ||
+    host === "youtu.be"
+  ) {
+    let videoId = "";
+    if (host === "youtu.be") {
+      videoId = parsed.pathname.replace(/^\//, "").split("/")[0];
+    } else if (parsed.pathname.startsWith("/shorts/")) {
+      videoId = parsed.pathname.split("/shorts/")[1]?.split("/")[0] || "";
+    } else if (parsed.pathname.startsWith("/embed/")) {
+      videoId = parsed.pathname.split("/embed/")[1]?.split("/")[0] || "";
+    } else {
+      videoId = parsed.searchParams.get("v") || "";
+    }
+
+    if (!videoId || !/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) return null;
+    return {
+      provider: "youtube",
+      label: "YouTube",
+      embedUrl: `https://www.youtube.com/embed/${videoId}`,
+      openUrl: `https://www.youtube.com/watch?v=${videoId}`,
+    };
+  }
+
+  // Spotify
+  if (host === "open.spotify.com") {
+    const match = parsed.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode)\/([a-zA-Z0-9]+)/i);
+    if (!match) return null;
+    const type = match[1].toLowerCase();
+    const id = match[2];
+    return {
+      provider: "spotify",
+      label: "Spotify",
+      embedUrl: `https://open.spotify.com/embed/${type}/${id}?utm_source=generator`,
+      openUrl: `https://open.spotify.com/${type}/${id}`,
+    };
+  }
+
+  return null;
+}
 
 export function escapeHtml(str) {
   return String(str || "")
@@ -18,6 +98,7 @@ export function escapeHtml(str) {
 export function stripRichFormatting(text) {
   if (!text || typeof text !== "string") return "";
   return text
+    .replace(/\[img\][\s\S]*?\[\/img\]/gi, "")
     .replace(/\[\/?(center|right|left|justify|h)\]/gi, "")
     .replace(/\*\*([\s\S]*?)\*\*/g, "$1")
     .replace(/__([\s\S]*?)__/g, "$1")
@@ -26,6 +107,11 @@ export function stripRichFormatting(text) {
 
 export function parseParagraphMeta(rawBlock) {
   let text = String(rawBlock || "").trim();
+  const imgMatch = text.match(IMG_TAG_RE);
+  if (imgMatch && isSafeImageUrl(imgMatch[1])) {
+    return { text: "", align: "center", isHeading: false, imageUrl: imgMatch[1].trim() };
+  }
+
   let align = null;
   let isHeading = false;
 
@@ -42,7 +128,7 @@ export function parseParagraphMeta(rawBlock) {
     text = match[2].trim();
   }
 
-  return { text, align, isHeading };
+  return { text, align, isHeading, imageUrl: null };
 }
 
 export function parseInlineTokens(input) {
@@ -159,7 +245,15 @@ export function deserializeToEditorHtml(content) {
     const trimmed = rawBlock.trim();
     if (!trimmed) continue;
 
-    const { text, align, isHeading } = parseParagraphMeta(trimmed);
+    const { text, align, isHeading, imageUrl } = parseParagraphMeta(trimmed);
+    if (imageUrl) {
+      const safeUrl = escapeHtml(imageUrl);
+      htmlParts.push(
+        `<figure class="cre-img-block" contenteditable="false" data-img-url="${safeUrl}"><img src="${safeUrl}" alt="Bölüm görseli" draggable="false" /><button type="button" class="cre-img-remove" data-remove-img="true" title="Görseli kaldır">Görseli Kaldır</button></figure>`
+      );
+      continue;
+    }
+
     const innerHtml = tokensToSafeHtml(text);
     if (!innerHtml) continue;
 
@@ -275,6 +369,27 @@ export function serializeEditorDom(rootEl) {
     if (child.nodeType !== 1) continue;
     const tag = child.tagName.toUpperCase();
 
+    if (tag === "FIGURE") {
+      flushInlineBuffer();
+      const imgUrl =
+        child.getAttribute?.("data-img-url") ||
+        child.querySelector?.("img")?.getAttribute?.("src") ||
+        "";
+      if (isSafeImageUrl(imgUrl)) {
+        blocks.push(`[img]${imgUrl.trim()}[/img]`);
+      }
+      continue;
+    }
+
+    if (tag === "IMG") {
+      flushInlineBuffer();
+      const imgUrl = child.getAttribute?.("src") || "";
+      if (isSafeImageUrl(imgUrl)) {
+        blocks.push(`[img]${imgUrl.trim()}[/img]`);
+      }
+      continue;
+    }
+
     if (BLOCK_TAGS.has(tag)) {
       flushInlineBuffer();
       const isHeading = /^H[1-6]$/.test(tag);
@@ -282,7 +397,18 @@ export function serializeEditorDom(rootEl) {
 
       let inner = "";
       for (const grand of child.childNodes) {
-        if (grand.nodeType === 1 && BLOCK_TAGS.has(grand.tagName.toUpperCase())) {
+        if (grand.nodeType === 1 && grand.tagName.toUpperCase() === "FIGURE") {
+          const wrappedPrev = wrapBlockText(inner, align, isHeading);
+          if (wrappedPrev) blocks.push(wrappedPrev);
+          inner = "";
+          const imgUrl =
+            grand.getAttribute?.("data-img-url") ||
+            grand.querySelector?.("img")?.getAttribute?.("src") ||
+            "";
+          if (isSafeImageUrl(imgUrl)) {
+            blocks.push(`[img]${imgUrl.trim()}[/img]`);
+          }
+        } else if (grand.nodeType === 1 && BLOCK_TAGS.has(grand.tagName.toUpperCase())) {
           const nestedIsHeading = /^H[1-6]$/.test(grand.tagName.toUpperCase());
           const nestedAlign = readNodeAlign(grand) || align;
           const nestedText = serializeInlineNode(grand);
@@ -337,6 +463,16 @@ export function splitRichReaderParagraphs(content) {
     if (!trimmed) continue;
 
     const meta = parseParagraphMeta(trimmed);
+    if (meta.imageUrl) {
+      result.push({
+        text: "",
+        align: "center",
+        isHeading: false,
+        imageUrl: meta.imageUrl,
+      });
+      continue;
+    }
+
     const hasBlockFormatting = Boolean(meta.align || meta.isHeading);
 
     if (hasBlockFormatting) {
@@ -345,18 +481,19 @@ export function splitRichReaderParagraphs(content) {
         text: meta.text,
         align: meta.align || (meta.isHeading ? "center" : null),
         isHeading: meta.isHeading,
+        imageUrl: null,
       });
     } else {
       // Düz paragraflarda satır arası yorum indeks uyumluluğunu koru
       const sentences = splitPlainBlockIntoSentences(trimmed);
       for (const s of sentences) {
-        result.push({ text: s, align: null, isHeading: false });
+        result.push({ text: s, align: null, isHeading: false, imageUrl: null });
       }
     }
   }
 
   if (result.length === 0 && content.trim()) {
-    return [{ text: content.trim(), align: null, isHeading: false }];
+    return [{ text: content.trim(), align: null, isHeading: false, imageUrl: null }];
   }
 
   return result;

@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { createChapter } from "../services/bookService";
 import ChapterRichEditor from "../components/ChapterRichEditor";
-import { stripRichFormatting } from "../utils/richText";
+import { stripRichFormatting, parseMusicEmbed } from "../utils/richText";
 import "./addChapter.css";
 
 export default function AddChapter() {
   const { bookId }  = useParams();
   const navigate    = useNavigate();
 
-  const [form, setForm]   = useState({ title: "", content: "", order_number: "" });
+  const [form, setForm]   = useState({ title: "", content: "", order_number: "", music_url: "", music_title: "" });
+  const musicPreview = form.music_url.trim() ? parseMusicEmbed(form.music_url) : null;
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [toast, setToast]   = useState({ show: false, type: "", msg: "" });
@@ -42,6 +43,8 @@ export default function AddChapter() {
         title:        form.title.trim(),
         content:      form.content.trim(),
         order_number: Number(form.order_number),
+        music_url:    musicPreview ? form.music_url.trim() : null,
+        music_title:  form.music_title.trim() || null,
       });
       showToast("success", "Bölüm eklendi");
       setTimeout(() => navigate("/profile"), 1200);
@@ -91,6 +94,35 @@ export default function AddChapter() {
             maxLength={150}
           />
           {errors.title && <p className="ac-field-err">{errors.title}</p>}
+        </div>
+
+        {/* Bölüm Müziği (İsteğe Bağlı) */}
+        <div className="ac-music-box">
+          <div className="ac-music-head">
+            <label className="ac-label" style={{ marginBottom: 0 }}>
+              Bölüm Müziği (İsteğe Bağlı)
+            </label>
+            {form.music_url.trim() && (
+              <span className={`ac-music-badge ${musicPreview ? "ok" : "err"}`}>
+                {musicPreview ? `${musicPreview.label} bağlantısı hazır` : "Geçersiz YouTube / Spotify linki"}
+              </span>
+            )}
+          </div>
+          <div className="ac-music-grid">
+            <input
+              className="ac-input"
+              placeholder="YouTube veya Spotify şarkı linki yapıştırın"
+              value={form.music_url}
+              onChange={handleChange("music_url")}
+            />
+            <input
+              className="ac-input"
+              placeholder="Şarkı adı (isteğe bağlı)"
+              value={form.music_title}
+              onChange={handleChange("music_title")}
+              maxLength={120}
+            />
+          </div>
         </div>
 
         {/* İçerik */}

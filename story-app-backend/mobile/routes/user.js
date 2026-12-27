@@ -92,7 +92,7 @@ router.get('/written', requireAuth, async (req, res) => {
     const writtenStories = await Promise.all(
       storiesRes.rows.map(async (row) => {
         const chRes = await pool.query(
-          `SELECT id, story_id, chapter_number, title, content, created_at
+          `SELECT id, story_id, chapter_number, title, content, music_url, music_title, created_at
            FROM chapters WHERE story_id = $1 ORDER BY chapter_number ASC`,
           [row.id]
         );
@@ -103,6 +103,8 @@ router.get('/written', requireAuth, async (req, res) => {
           chapterNumber: c.chapter_number,
           title: c.title,
           content: c.content,
+          musicUrl: c.music_url || null,
+          musicTitle: c.music_title || null,
           createdAt: c.created_at ? new Date(c.created_at).toLocaleDateString('tr-TR') : 'Bugün',
         }));
 

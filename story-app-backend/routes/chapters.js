@@ -5,6 +5,41 @@ import mobileStoriesRouter from "../mobile/routes/stories.js";
 
 const router = express.Router();
 
+// Bölüm müziği kolonlarını garantiye al
+pool
+  .query(`
+    ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_url TEXT;
+    ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_title TEXT;
+  `)
+  .catch(() => {});
+
+function sanitizeMusicUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    const allowed =
+      host === "youtube.com" ||
+      host === "www.youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "music.youtube.com" ||
+      host === "youtu.be" ||
+      host === "open.spotify.com";
+    return allowed ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeMusicTitle(rawTitle) {
+  if (!rawTitle || typeof rawTitle !== "string") return null;
+  const trimmed = rawTitle.trim().slice(0, 120);
+  return trimmed || null;
+}
+
 const invalidateMobileCache = () => {
   try {
     mobileStoriesRouter?.invalidateStoriesCache?.();
@@ -14,8 +49,10 @@ const invalidateMobileCache = () => {
 // Bölüm ekle (hem story_id/chapter_number hem book_id/order_number alanlarını doldurur)
 router.post("/create", authMiddleware, async (req, res) => {
   try {
-    const { book_id, story_id, title, content, order_number, chapter_number } = req.body;
+    const { book_id, story_id, title, content, order_number, chapter_number, music_url, musicUrl, music_title, musicTitle } = req.body;
     const targetStoryId = book_id || story_id;
+    const cleanMusicUrl = sanitizeMusicUrl(music_url ?? musicUrl);
+    const cleanMusicTitle = sanitizeMusicTitle(music_title ?? musicTitle);
 
     if (!targetStoryId || !title || !title.trim()) {
       return res.status(400).json({ message: "Kitap ID ve bölüm başlığı zorunludur" });
@@ -40,8 +77,8 @@ router.post("/create", authMiddleware, async (req, res) => {
     }
 
     const result = await pool.query(
-      `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content)
-       VALUES ($1, $1, $2, $2, $3, $4)
+      `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content, music_url, music_title)
+       VALUES ($1, $1, $2, $2, $3, $4, $5, $6)
        RETURNING
          id,
          story_id,
@@ -50,9 +87,11 @@ router.post("/create", authMiddleware, async (req, res) => {
          COALESCE(order_number, chapter_number) AS order_number,
          title,
          content,
+         music_url,
+         music_title,
          created_at,
          updated_at`,
-      [targetStoryId, finalNumber, title.trim(), content || ""]
+      [targetStoryId, finalNumber, title.trim(), content || "", cleanMusicUrl, cleanMusicTitle]
     );
 
     await pool.query(
@@ -107,6 +146,8 @@ router.get("/book/:book_id", async (req, res) => {
          COALESCE(order_number, chapter_number, 1) AS order_number,
          title,
          content,
+         music_url,
+         music_title,
          created_at,
          updated_at
        FROM chapters
@@ -134,6 +175,8 @@ router.get("/:id", async (req, res) => {
          COALESCE(order_number, chapter_number, 1) AS order_number,
          title,
          content,
+         music_url,
+         music_title,
          created_at,
          updated_at
        FROM chapters
@@ -154,8 +197,12 @@ router.get("/:id", async (req, res) => {
 router.put("/:id", authMiddleware, async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, content, order_number, chapter_number } = req.body;
+    const { title, content, order_number, chapter_number, music_url, musicUrl, music_title, musicTitle } = req.body;
     const nextOrder = order_number || chapter_number || null;
+    const hasMusicUrl = music_url !== undefined || musicUrl !== undefined;
+    const hasMusicTitle = music_title !== undefined || musicTitle !== undefined;
+    const cleanMusicUrl = hasMusicUrl ? sanitizeMusicUrl(music_url ?? musicUrl) : undefined;
+    const cleanMusicTitle = hasMusicTitle ? sanitizeMusicTitle(music_title ?? musicTitle) : undefined;
 
     const result = await pool.query(
       `UPDATE chapters
@@ -163,6 +210,8 @@ router.put("/:id", authMiddleware, async (req, res) => {
            content = COALESCE($2, content),
            order_number = COALESCE($3, order_number),
            chapter_number = COALESCE($3, chapter_number),
+           music_url = CASE WHEN $6 THEN $7 ELSE music_url END,
+           music_title = CASE WHEN $8 THEN $9 ELSE music_title END,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $4
          AND COALESCE(story_id, book_id) IN (SELECT id FROM stories WHERE author_id = $5)
@@ -174,9 +223,21 @@ router.put("/:id", authMiddleware, async (req, res) => {
          COALESCE(order_number, chapter_number, 1) AS order_number,
          title,
          content,
+         music_url,
+         music_title,
          created_at,
          updated_at`,
-      [title?.trim() || null, content !== undefined ? content : null, nextOrder, id, req.user.id]
+      [
+        title?.trim() || null,
+        content !== undefined ? content : null,
+        nextOrder,
+        id,
+        req.user.id,
+        hasMusicUrl,
+        cleanMusicUrl ?? null,
+        hasMusicTitle,
+        cleanMusicTitle ?? null,
+      ]
     );
 
     if (result.rows.length === 0) {

@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import { deserializeToEditorHtml, serializeEditorDom, escapeHtml } from "../utils/richText";
+import {
+  deserializeToEditorHtml,
+  serializeEditorDom,
+  escapeHtml,
+  countChapterImages,
+  MAX_CHAPTER_IMAGES,
+} from "../utils/richText";
+import { uploadCover } from "../services/bookService";
+import { formatUploadError } from "../utils/coverHelper";
 import "./chapterRichEditor.css";
 
 const DEFAULT_ACTIVE = {
@@ -16,8 +24,12 @@ export default function ChapterRichEditor({
   placeholder = "Bölüm içeriğini buraya yazın…",
 }) {
   const editorRef = useRef(null);
+  const fileInputRef = useRef(null);
   const lastSerializedRef = useRef("");
   const [active, setActive] = useState(DEFAULT_ACTIVE);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const imageCount = countChapterImages(value);
 
   // Dışarıdan gelen değer değişimlerini (ör. EditChapter async yükleme) güvenli yansıt
   useEffect(() => {
@@ -150,6 +162,76 @@ export default function ChapterRichEditor({
     e.preventDefault();
   };
 
+  const handleEditorClick = (e) => {
+    const removeBtn = e.target?.closest?.('[data-remove-img="true"]');
+    if (removeBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const fig = removeBtn.closest("figure");
+      if (fig) {
+        fig.remove();
+        emitChange();
+        setUploadError("");
+      }
+    }
+  };
+
+  const handleImagePick = async (e) => {
+    const file = e.target.files?.[0];
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    if (!file) return;
+
+    const currentCount = countChapterImages(lastSerializedRef.current || value);
+    if (currentCount >= MAX_CHAPTER_IMAGES) {
+      setUploadError(`Bir bölüme en fazla ${MAX_CHAPTER_IMAGES} görsel eklenebilir.`);
+      return;
+    }
+
+    setUploadError("");
+    setUploadingImg(true);
+    try {
+      const { data } = await uploadCover(file);
+      const imageUrl = data?.url;
+      if (!imageUrl) throw new Error("Görsel adresi alınamadı.");
+
+      const el = editorRef.current;
+      if (!el) return;
+
+      const figure = document.createElement("figure");
+      figure.className = "cre-img-block";
+      figure.setAttribute("contenteditable", "false");
+      figure.setAttribute("data-img-url", imageUrl);
+
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = "Bölüm görseli";
+      img.draggable = false;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cre-img-remove";
+      btn.setAttribute("data-remove-img", "true");
+      btn.title = "Görseli kaldır";
+      btn.textContent = "Görseli Kaldır";
+
+      figure.appendChild(img);
+      figure.appendChild(btn);
+
+      const afterPara = document.createElement("p");
+      afterPara.innerHTML = "<br>";
+
+      el.appendChild(figure);
+      el.appendChild(afterPara);
+      emitChange();
+
+      figure.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (err) {
+      setUploadError(formatUploadError(err, "Görsel yüklenemedi. Lütfen tekrar deneyin."));
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
   return (
     <div className="cre-wrap">
       <div className="cre-toolbar" role="toolbar" aria-label="Metin biçimlendirme araçları">
@@ -265,6 +347,43 @@ export default function ChapterRichEditor({
             U
           </button>
         </div>
+
+        <span className="cre-sep" aria-hidden="true" />
+
+        <div className="cre-group">
+          <button
+            type="button"
+            className="cre-btn cre-btn-img"
+            onMouseDown={preventFocusLoss}
+            onClick={() => {
+              if (imageCount >= MAX_CHAPTER_IMAGES) {
+                setUploadError(`Bir bölüme en fazla ${MAX_CHAPTER_IMAGES} görsel eklenebilir.`);
+                return;
+              }
+              setUploadError("");
+              fileInputRef.current?.click();
+            }}
+            disabled={uploadingImg}
+            title={`Bölüme resim ekle (${imageCount}/${MAX_CHAPTER_IMAGES})`}
+            aria-label="Resim Ekle"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            <span className="cre-btn-label">
+              {uploadingImg ? "Yükleniyor..." : `Resim (${imageCount}/${MAX_CHAPTER_IMAGES})`}
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleImagePick}
+          />
+        </div>
       </div>
 
       <div
@@ -276,12 +395,15 @@ export default function ChapterRichEditor({
         onInput={emitChange}
         onBlur={emitChange}
         onPaste={handlePaste}
+        onClick={handleEditorClick}
         onKeyUp={refreshToolbarState}
         onMouseUp={refreshToolbarState}
       />
 
+      {uploadError && <div className="cre-upload-error">{uploadError}</div>}
+
       <div className="cre-hint">
-        İpucu: Bir satırı ortalamak veya başlık yapmak için imleci o satıra getirip yukarıdaki butonlara tıklayın.
+        İpucu: Bir satırı ortalamak veya başlık yapmak için imleci o satıra getirip butonlara tıklayın. Bölüm başına en fazla {MAX_CHAPTER_IMAGES} sahne görseli ekleyebilirsiniz.
       </div>
     </div>
   );
