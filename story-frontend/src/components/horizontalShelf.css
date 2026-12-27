@@ -1,0 +1,134 @@
+/* src/components/horizontalShelf.css — Sleek Floating Shelf Navigation Arrows */
+
+.hshelf {
+  position: relative;
+  width: 100%;
+}
+
+.hshelf-track {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hshelf-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Soft edge fade masks */
+.hshelf-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.hshelf-fade.visible {
+  opacity: 1;
+}
+
+.hshelf--primary .hshelf-fade--left {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg-primary, #FAF6F0) 15%, transparent 100%);
+}
+
+.hshelf--primary .hshelf-fade--right {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg-primary, #FAF6F0) 15%, transparent 100%);
+}
+
+.hshelf--secondary .hshelf-fade--left {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg-secondary, #F1E8DD) 15%, transparent 100%);
+}
+
+.hshelf--secondary .hshelf-fade--right {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg-secondary, #F1E8DD) 15%, transparent 100%);
+}
+
+.hshelf--compact .hshelf-fade {
+  width: 42px;
+}
+
+/* Floating circular navigation arrows */
+.hshelf-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%) scale(0.92);
+  z-index: 6;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: var(--card-bg, #FFFFFF);
+  color: var(--text-primary, #1E1511);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(30, 21, 17, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hshelf-btn.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+
+.hshelf-btn--left {
+  left: -14px;
+}
+
+.hshelf-btn--right {
+  right: -14px;
+}
+
+.hshelf-btn:hover {
+  background: var(--primary-color, #9E3E28);
+  border-color: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  transform: translateY(-50%) scale(1.07);
+  box-shadow: 0 12px 28px rgba(158, 62, 40, 0.28);
+}
+
+.hshelf-btn:active {
+  transform: translateY(-50%) scale(0.97);
+}
+
+.hshelf--compact .hshelf-btn {
+  width: 34px;
+  height: 34px;
+  top: calc(50% - 7px);
+}
+
+.hshelf--compact .hshelf-btn--left {
+  left: -6px;
+}
+
+.hshelf--compact .hshelf-btn--right {
+  right: -6px;
+}
+
+[data-theme='dark'] .hshelf-btn {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+}
+
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .hshelf-btn,
+  .hshelf-fade {
+    display: none;
+  }
+}

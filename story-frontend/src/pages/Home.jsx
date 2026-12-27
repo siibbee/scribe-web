@@ -6,6 +6,7 @@ import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer.jsx";
 import GooglePlayBadge, { getGooglePlayUrl } from "../components/GooglePlayBadge.jsx";
 import BookHoverPreview, { useBookHoverPreview } from "../components/BookHoverPreview.jsx";
+import HorizontalShelf from "../components/HorizontalShelf.jsx";
 import "./home.css";
 
 const CATEGORY_ITEMS = [
@@ -471,7 +472,13 @@ export default function Home() {
         </div>
 
         {/* Kategori Çipleri */}
-        <div className="category-chips-scroll">
+        <HorizontalShelf
+          trackClassName="category-chips-scroll"
+          surface="primary"
+          compact
+          ariaLabel="Kategoriler"
+          watchKey={books.length}
+        >
           {CATEGORY_ITEMS.map((cat) => {
             const isActive = selectedCategory === cat.id;
             const count = books.filter((b) => matchesCategory(b, cat.id)).length;
@@ -489,7 +496,7 @@ export default function Home() {
               </button>
             );
           })}
-        </div>
+        </HorizontalShelf>
 
         {booksLoading && books.length === 0 ? (
           <div className="home-spinner-wrap">
@@ -523,7 +530,12 @@ export default function Home() {
             </div>
           </div>
         ) : (
-          <div className="book-slider">
+          <HorizontalShelf
+            trackClassName="book-slider"
+            surface="primary"
+            ariaLabel="Kütüphane kitapları"
+            watchKey={`${selectedCategory}-${inlineSearch}-${filteredBooks.length}`}
+          >
             {filteredBooks.map((book) => {
               const popIndex = sortedByPopularity.findIndex((b) => b.id === book.id);
               const isTopPick = popIndex >= 0 && popIndex < 3;
@@ -588,7 +600,7 @@ export default function Home() {
                 </div>
               );
             })}
-          </div>
+          </HorizontalShelf>
         )}
       </section>
 
@@ -615,7 +627,12 @@ export default function Home() {
           ) : authors.length === 0 ? (
             <p className="home-empty">Henüz yazar bulunmuyor.</p>
           ) : (
-            <div className="authors-slider">
+            <HorizontalShelf
+              trackClassName="authors-slider"
+              surface="secondary"
+              ariaLabel="Öne çıkan yazarlar"
+              watchKey={authors.length}
+            >
               {authors.map((author, index) => {
                 const initial = (author.username || "Y")[0].toUpperCase();
                 return (
@@ -642,7 +659,7 @@ export default function Home() {
                   </div>
                 );
               })}
-            </div>
+            </HorizontalShelf>
           )}
         </div>
       </section>

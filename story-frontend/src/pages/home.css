@@ -830,12 +830,14 @@
   display: flex;
   gap: 9px;
   overflow-x: auto;
-  padding: 4px 2px 18px 2px;
+  padding: 4px 2px 14px 2px;
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .category-chips-scroll::-webkit-scrollbar {
-  height: 5px;
+  display: none;
 }
 
 .category-chip {
@@ -914,13 +916,13 @@
   display: flex;
   gap: 20px;
   overflow-x: auto;
-  padding: 10px 4px 24px 4px;
+  padding: 10px 4px 16px 4px;
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.book-slider::-webkit-scrollbar { height: 6px; }
-.book-slider::-webkit-scrollbar-track { background: var(--bg-secondary, #F1E8DD); border-radius: 10px; }
-.book-slider::-webkit-scrollbar-thumb { background: var(--primary-color, #9E3E28); border-radius: 10px; }
+.book-slider::-webkit-scrollbar { display: none; }
 
 .book-card {
   flex-shrink: 0;
@@ -1196,13 +1198,13 @@
   display: flex;
   gap: 18px;
   overflow-x: auto;
-  padding: 10px 4px 20px 4px;
+  padding: 10px 4px 16px 4px;
   scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.authors-slider::-webkit-scrollbar { height: 6px; }
-.authors-slider::-webkit-scrollbar-track { background: var(--border-color, #E8DDD1); border-radius: 10px; }
-.authors-slider::-webkit-scrollbar-thumb { background: var(--primary-color, #9E3E28); border-radius: 10px; }
+.authors-slider::-webkit-scrollbar { display: none; }
 
 .author-strip-card {
   flex-shrink: 0;
