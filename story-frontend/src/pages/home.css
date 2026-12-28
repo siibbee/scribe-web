@@ -274,6 +274,29 @@
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
 }
 
+.banner-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 15px;
+  background: rgba(250, 246, 240, 0.12);
+  color: #FAF6F0;
+  border: 1.5px solid rgba(250, 246, 240, 0.58);
+  font-weight: 800;
+  font-size: 14.5px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.25s ease;
+}
+
+.banner-btn-outline:hover {
+  background: rgba(250, 246, 240, 0.22);
+  border-color: #FAF6F0;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+}
+
 /* Hero Sağ Vitrin Kartı */
 .hero-banner-showcase {
   flex: 0 0 390px;
@@ -926,7 +949,7 @@
 
 .book-card {
   flex-shrink: 0;
-  width: 192px;
+  width: 204px;
   border-radius: 20px;
   overflow: hidden;
   position: relative;
@@ -1093,6 +1116,247 @@
 
 .book-card-reads svg {
   color: var(--primary-color, #9E3E28);
+}
+
+.book-card-excerpt {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-secondary, #65544B);
+  margin: 4px 0 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 33px;
+}
+
+.book-card-read-cta {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary-color, #9E3E28);
+  letter-spacing: 0.1px;
+  transition: color 0.2s ease;
+}
+
+.book-card:hover .book-card-read-cta {
+  color: var(--primary-hover, #782B19);
+}
+
+/* ================= KEŞFEDİLMEYİ BEKLEYENLER (İMZA KEŞİF RAFI) ================= */
+.discovery-section {
+  width: 100%;
+  max-width: var(--container-max-width, 1380px);
+  margin: 0 auto;
+  padding: 12px 32px 46px;
+  box-sizing: border-box;
+}
+
+.discovery-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.discovery-header-row h2 {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+
+.discovery-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.discovery-tab {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  color: var(--text-secondary, #65544B);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.discovery-tab:hover {
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+}
+
+.discovery-tab.active {
+  background: var(--primary-color, #9E3E28);
+  border-color: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  font-weight: 800;
+  box-shadow: 0 5px 14px rgba(158, 62, 40, 0.24);
+}
+
+.discovery-slider {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 8px 4px 16px 4px;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.discovery-slider::-webkit-scrollbar {
+  display: none;
+}
+
+.discovery-card {
+  flex-shrink: 0;
+  width: 344px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(30, 21, 17, 0.05);
+  transition: transform 0.28s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.discovery-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--primary-color, #9E3E28);
+  box-shadow: 0 16px 32px rgba(30, 21, 17, 0.11), 0 0 16px rgba(158, 62, 40, 0.12);
+}
+
+.discovery-cover-wrap {
+  width: 96px;
+  height: 144px;
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+  background: var(--bg-secondary, #F1E8DD);
+  box-shadow: 0 6px 14px rgba(30, 21, 17, 0.16);
+}
+
+.discovery-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transition: transform 0.35s ease;
+}
+
+.discovery-card:hover .discovery-cover-img {
+  transform: scale(1.05);
+}
+
+.discovery-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--primary-color, #9E3E28);
+  background: var(--bg-selected, #F6E6DC);
+}
+
+.discovery-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.discovery-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discovery-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: #782B19;
+  background: #F6E6DC;
+  border: 1px solid rgba(158, 62, 40, 0.18);
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.discovery-card-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.26;
+  color: var(--text-primary, #1E1511);
+  margin: 2px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+
+.discovery-card:hover .discovery-card-title {
+  color: var(--primary-color, #9E3E28);
+}
+
+.discovery-card-author {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #9C8B80);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.discovery-card-excerpt {
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--text-secondary, #65544B);
+  margin: 4px 0 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.discovery-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color, #E8DDD1);
+}
+
+.discovery-card-cta {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary-color, #9E3E28);
+  transition: color 0.2s ease;
+}
+
+.discovery-card:hover .discovery-card-cta {
+  color: var(--primary-hover, #782B19);
 }
 
 /* Kategori Boş Durumu */
@@ -2057,11 +2321,24 @@
   .hero-banner-section,
   .reading-desk-section,
   .library,
+  .discovery-section,
   .featured-authors-inner,
   .latest,
   .mobile-app-section {
     padding-left: 20px;
     padding-right: 20px;
+  }
+  .discovery-header-row h2 {
+    font-size: 25px;
+  }
+  .discovery-card {
+    width: 296px;
+    padding: 14px;
+    gap: 13px;
+  }
+  .discovery-cover-wrap {
+    width: 82px;
+    height: 124px;
   }
   .hero-banner {
     padding: 32px 20px;
@@ -2089,6 +2366,7 @@
   .hero-banner-section,
   .reading-desk-section,
   .library,
+  .discovery-section,
   .featured-authors-inner,
   .latest,
   .mobile-app-section {

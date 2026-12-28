@@ -130,10 +130,15 @@ export default function BookHoverPreview({
   const genreLabel = book.category ? book.category.split("/")[0].trim() : "";
 
   const statsParts = [];
+  const READ_COUNT_VISIBILITY_THRESHOLD = 50;
   if (book.chapter_count !== undefined && book.chapter_count !== null) {
     statsParts.push(`${book.chapter_count} Bölüm`);
   }
-  if (book.read_count !== undefined && book.read_count !== null) {
+  if (
+    book.read_count !== undefined &&
+    book.read_count !== null &&
+    (Number(book.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD
+  ) {
     statsParts.push(`${book.read_count} Okunma`);
   }
 

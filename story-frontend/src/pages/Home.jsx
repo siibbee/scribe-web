@@ -9,6 +9,14 @@ import BookHoverPreview, { useBookHoverPreview } from "../components/BookHoverPr
 import HorizontalShelf from "../components/HorizontalShelf.jsx";
 import "./home.css";
 
+const READ_COUNT_VISIBILITY_THRESHOLD = 50;
+
+const DISCOVERY_TABS = [
+  { id: "undiscovered", label: "Keşfedilmeyi Bekleyenler" },
+  { id: "new_voices", label: "Yeni Kalemler" },
+  { id: "multi_chapter", label: "Çok Bölümlü" },
+];
+
 const CATEGORY_ITEMS = [
   { id: "all", label: "Tümü" },
   { id: "Romantizm", label: "Romantizm" },
@@ -76,6 +84,7 @@ export default function Home() {
   const [showAllLatest, setShowAllLatest]     = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [inlineSearch, setInlineSearch]       = useState("");
+  const [discoveryTab, setDiscoveryTab]       = useState("undiscovered");
 
   const matchesCategory = (book, catId) => {
     if (catId === "all") return true;
@@ -114,6 +123,50 @@ export default function Home() {
 
   const featuredBook = sortedByPopularity[0] || null;
   const secondaryFeaturedBook = sortedByPopularity[1] || featuredBook || null;
+
+  // İmza Keşif Rafı: Kalabalıkta kaybolmadan keşfedilmeyi bekleyen hikâyeler
+  const eligibleBooks = books.filter((b) => (Number(b.chapter_count) || 0) >= 1);
+
+  const getBookTimestamp = (b) => {
+    const t = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return Number.isFinite(t) && t > 0 ? t : Number(b.id) || 0;
+  };
+
+  const undiscoveredPool =
+    eligibleBooks.length > 4 && featuredBook
+      ? eligibleBooks.filter((b) => b.id !== featuredBook.id)
+      : eligibleBooks;
+
+  const undiscoveredBooks = [...undiscoveredPool]
+    .sort((a, b) => {
+      const readsDiff = (Number(a.read_count) || 0) - (Number(b.read_count) || 0);
+      if (readsDiff !== 0) return readsDiff;
+      const scoreA = (a.description?.trim() ? 2 : 0) + (a.cover_url ? 1 : 0);
+      const scoreB = (b.description?.trim() ? 2 : 0) + (b.cover_url ? 1 : 0);
+      if (scoreB !== scoreA) return scoreB - scoreA;
+      return getBookTimestamp(b) - getBookTimestamp(a);
+    })
+    .slice(0, 10);
+
+  const newVoicesBooks = [...eligibleBooks]
+    .sort((a, b) => getBookTimestamp(b) - getBookTimestamp(a))
+    .slice(0, 10);
+
+  const multiChapterPool = eligibleBooks.filter((b) => (Number(b.chapter_count) || 0) >= 2);
+  const multiChapterBooks = [...(multiChapterPool.length > 0 ? multiChapterPool : eligibleBooks)]
+    .sort((a, b) => {
+      const chDiff = (Number(b.chapter_count) || 0) - (Number(a.chapter_count) || 0);
+      if (chDiff !== 0) return chDiff;
+      return getBookTimestamp(b) - getBookTimestamp(a);
+    })
+    .slice(0, 10);
+
+  const activeDiscoveryBooks =
+    discoveryTab === "new_voices"
+      ? newVoicesBooks
+      : discoveryTab === "multi_chapter"
+      ? multiChapterBooks
+      : undiscoveredBooks;
 
   useEffect(() => {
     getAllBooks()
@@ -165,6 +218,11 @@ export default function Home() {
     return date.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
   };
 
+  const handleStartReading = () => {
+    const lib = document.getElementById("library-section");
+    if (lib) lib.scrollIntoView({ behavior: "smooth" });
+  };
+
   const handleStartWriting = () => {
     requireAuth({
       type: "write",
@@ -200,42 +258,36 @@ export default function Home() {
               </p>
 
               <div className="banner-actions">
-                <button className="banner-btn-primary" onClick={handleStartWriting}>
-                  <span>Kitap Yazmaya Başla</span>
+                <button className="banner-btn-primary" onClick={handleStartReading}>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                  <span>Okumaya Başla</span>
                 </button>
 
-                {!user ? (
-                  <button className="banner-btn-secondary" onClick={() => navigate("/login")}>
-                    Giriş Yap
-                  </button>
-                ) : (
-                  <button
-                    className="banner-btn-secondary"
-                    onClick={() => {
-                      const lib = document.getElementById("library-section");
-                      if (lib) lib.scrollIntoView({ behavior: "smooth" });
-                    }}
-                  >
-                    Kütüphaneyi Keşfet
-                  </button>
-                )}
+                <button className="banner-btn-outline" onClick={handleStartWriting}>
+                  <span>Kitap Yazmaya Başla</span>
+                </button>
 
                 <GooglePlayBadge variant="hero" />
               </div>
 
               <div className="banner-trust-strip" aria-label="Platform Özet Bilgileri">
-                {books.length > 0 && (
-                  <span>
-                    <strong>{books.length}</strong> Yayında Eser
-                  </span>
-                )}
-                {authors.length > 0 && (
-                  <span>
-                    <strong>{authors.length}</strong> Yazar
-                  </span>
-                )}
                 <span>Ücretsiz &amp; Reklamsız</span>
+                <span>VPN&apos;siz Erişim</span>
                 <span>%100 Yazar Telifi</span>
+                <span>Web &amp; Mobil Senkronize</span>
               </div>
             </div>
 
@@ -289,12 +341,22 @@ export default function Home() {
 
                         <div className="showcase-metrics-footer">
                           <span className="showcase-metric-item">
-                            <strong>{featuredBook.chapter_count || 0}</strong> Bölüm
+                            {(Number(featuredBook.chapter_count) || 0) > 0 ? (
+                              <>
+                                <strong>{featuredBook.chapter_count}</strong> Bölüm
+                              </>
+                            ) : (
+                              "Yeni Eser"
+                            )}
                           </span>
-                          <span className="showcase-metric-dot">•</span>
-                          <span className="showcase-metric-item">
-                            <strong>{featuredBook.read_count || 0}</strong> Okunma
-                          </span>
+                          {(Number(featuredBook.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD && (
+                            <>
+                              <span className="showcase-metric-dot">•</span>
+                              <span className="showcase-metric-item">
+                                <strong>{featuredBook.read_count}</strong> Okunma
+                              </span>
+                            </>
+                          )}
                           <span className="showcase-read-prompt">İncele</span>
                         </div>
                       </div>
@@ -582,17 +644,25 @@ export default function Home() {
                       <span>{book.author_username || "Anonim"}</span>
                     </p>
 
+                    {book.description?.trim() && (
+                      <p className="book-card-excerpt">{book.description.trim()}</p>
+                    )}
+
                     <div className="book-card-footer">
                       <span className="book-card-chapters">
-                        {book.chapter_count ? `${book.chapter_count} Bölüm` : "0 Bölüm"}
+                        {(Number(book.chapter_count) || 0) > 0 ? `${book.chapter_count} Bölüm` : "Yakında"}
                       </span>
-                      <span className="book-card-reads" title={`${book.read_count || 0} kez okundu`}>
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                        <span>{book.read_count || 0}</span>
-                      </span>
+                      {(Number(book.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD ? (
+                        <span className="book-card-reads" title={`${book.read_count} kez okundu`}>
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                          <span>{book.read_count}</span>
+                        </span>
+                      ) : (
+                        <span className="book-card-read-cta">Oku</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -601,6 +671,108 @@ export default function Home() {
           </HorizontalShelf>
         )}
       </section>
+
+      {/* KEŞFEDİLMEYİ BEKLEYENLER (İMZA KEŞİF RAFI) */}
+      {eligibleBooks.length > 0 && (
+        <section className="discovery-section" id="discovery-section">
+          <div className="discovery-header-row">
+            <div>
+              <div className="eyebrow-row">
+                <span className="eyebrow-label">SCRIBE KEŞİF VİTRİNİ</span>
+              </div>
+              <h2>Keşfedilmeyi Bekleyenler</h2>
+              <p className="section-subtitle">
+                Kalabalıkta kaybolmadan keşfedilmeyi bekleyen özgün hikâyeler
+              </p>
+            </div>
+
+            <div className="discovery-tabs" role="tablist" aria-label="Keşif rafları">
+              {DISCOVERY_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={discoveryTab === tab.id}
+                  className={`discovery-tab ${discoveryTab === tab.id ? "active" : ""}`}
+                  onClick={() => setDiscoveryTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <HorizontalShelf
+            trackClassName="discovery-slider"
+            surface="primary"
+            ariaLabel="Keşfedilmeyi bekleyen hikâyeler"
+            watchKey={`${discoveryTab}-${activeDiscoveryBooks.length}`}
+          >
+            {activeDiscoveryBooks.map((book) => {
+              const badgeLabel =
+                discoveryTab === "new_voices"
+                  ? "Yeni Kalem"
+                  : discoveryTab === "multi_chapter"
+                  ? `${book.chapter_count || 0} Bölüm`
+                  : "Keşif";
+
+              return (
+                <div
+                  key={`${discoveryTab}-${book.id}`}
+                  className="discovery-card"
+                  onClick={() => navigate(`/books/${book.id}`)}
+                >
+                  <div className="discovery-cover-wrap">
+                    {getCoverUrl(book.cover_url) ? (
+                      <img
+                        src={getCoverUrl(book.cover_url)}
+                        alt={book.title}
+                        className="discovery-cover-img"
+                      />
+                    ) : (
+                      <div className="discovery-cover-placeholder">S.</div>
+                    )}
+                    <div className="book-cover-spine" />
+                    <div className="book-cover-page-edge" />
+                  </div>
+
+                  <div className="discovery-card-body">
+                    <div className="discovery-card-top">
+                      {book.category ? (
+                        <span className="book-card-genre-pill">
+                          {book.category.split("/")[0].trim()}
+                        </span>
+                      ) : (
+                        <span className="book-card-genre-pill">Kurgu</span>
+                      )}
+                      <span className="discovery-badge">{badgeLabel}</span>
+                    </div>
+
+                    <h3 className="discovery-card-title" title={book.title}>
+                      {book.title}
+                    </h3>
+                    <p className="discovery-card-author">
+                      {book.author_username || "Scribe Yazarı"}
+                    </p>
+
+                    <p className="discovery-card-excerpt">
+                      {book.description?.trim() ||
+                        "Scribe’da yayınlanan bu özgün hikâyenin ilk bölümünü hemen keşfet."}
+                    </p>
+
+                    <div className="discovery-card-footer">
+                      <span className="book-card-chapters">
+                        {book.chapter_count || 1} Bölüm
+                      </span>
+                      <span className="discovery-card-cta">Hikâyeyi Oku</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </HorizontalShelf>
+        </section>
+      )}
 
       {/* ÖNE ÇIKAN YAZARLAR */}
       <section className="featured-authors">
