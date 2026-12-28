@@ -87,13 +87,11 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         "counts",
         `SELECT
            (SELECT COUNT(*)::int FROM stories
-            WHERE COALESCE(is_published, true) = true
-              AND COALESCE(status, 'active') <> 'draft') AS published_stories,
+            WHERE COALESCE(is_published, true) = true) AS published_stories,
            (SELECT COUNT(*)::int FROM chapters) AS total_chapters,
            (SELECT COUNT(*)::int FROM users) AS total_users,
            (SELECT COUNT(DISTINCT author_id)::int FROM stories
             WHERE COALESCE(is_published, true) = true
-              AND COALESCE(status, 'active') <> 'draft'
               AND author_id IS NOT NULL) AS total_authors,
            (SELECT COUNT(*)::int FROM users
             WHERE (created_at AT TIME ZONE 'Europe/Istanbul')::date
@@ -214,7 +212,6 @@ router.get("/overview", requireAdminDb, async (req, res) => {
          FROM stories s
          LEFT JOIN users u ON s.author_id = u.id
          WHERE COALESCE(s.is_published, true) = true
-           AND COALESCE(s.status, 'active') <> 'draft'
          ORDER BY reads DESC, chapter_count DESC, s.id DESC
          LIMIT 10`
       ),
@@ -226,8 +223,7 @@ router.get("/overview", requireAdminDb, async (req, res) => {
            COALESCE(u.role, 'user') AS role,
            (SELECT COUNT(*)::int FROM stories s
             WHERE s.author_id = u.id
-              AND COALESCE(s.is_published, true) = true
-              AND COALESCE(s.status, 'active') <> 'draft') AS book_count,
+              AND COALESCE(s.is_published, true) = true) AS book_count,
            u.created_at
          FROM users u
          ORDER BY u.created_at DESC NULLS LAST, u.id DESC

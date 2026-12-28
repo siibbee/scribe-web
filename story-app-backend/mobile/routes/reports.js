@@ -66,7 +66,6 @@ router.get('/', requireAdmin, async (req, res) => {
       SELECT 
         id,
         reporter_id AS "reporterId",
-        reporter_email AS "reporterEmail",
         target_type AS "targetType",
         target_id AS "targetId",
         target_title AS "targetTitle",
