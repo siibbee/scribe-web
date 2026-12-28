@@ -713,6 +713,7 @@ router.put('/profile', requireAuth, async (req, res) => {
     const fields = [];
     const values = [];
     let idx = 1;
+    let cleanAuthorName = null;
 
     if (avatarUrl !== undefined) {
       fields.push(`avatar_url = $${idx++}`);
@@ -720,15 +721,28 @@ router.put('/profile', requireAuth, async (req, res) => {
     }
     if (bio !== undefined) {
       fields.push(`bio = $${idx++}`);
-      values.push(bio);
+      values.push(String(bio || '').trim().slice(0, 250));
     }
     if (authorName !== undefined) {
+      cleanAuthorName = String(authorName || '').trim();
+      if (cleanAuthorName.length < 2 || cleanAuthorName.length > 40) {
+        return res.status(400).json({ error: 'Yazar adı 2 ile 40 karakter arasında olmalıdır.' });
+      }
       fields.push(`author_name = $${idx++}`);
-      values.push(authorName);
+      values.push(cleanAuthorName);
+      fields.push(`username = $${idx++}`);
+      values.push(cleanAuthorName);
+      if (name === undefined) {
+        fields.push(`name = $${idx++}`);
+        values.push(cleanAuthorName);
+      }
     }
     if (name !== undefined) {
-      fields.push(`name = $${idx++}`);
-      values.push(name);
+      const cleanName = String(name || '').trim();
+      if (cleanName.length >= 2) {
+        fields.push(`name = $${idx++}`);
+        values.push(cleanName.slice(0, 40));
+      }
     }
 
     if (fields.length === 0) {
@@ -745,6 +759,12 @@ router.put('/profile', requireAuth, async (req, res) => {
 
     const result = await pool.query(query, values);
     const updated = result.rows[0];
+
+    if (cleanAuthorName) {
+      await pool
+        .query('UPDATE stories SET author_name = $1 WHERE author_id = $2', [cleanAuthorName, userId])
+        .catch(() => {});
+    }
 
     res.json({
       success: true,
