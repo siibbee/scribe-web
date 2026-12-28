@@ -1,9 +1,92 @@
-// src/utils/shareCardCanvas.js — Scribe Stories Saf HTML5 Canvas Paylaşım Kartı Motoru
+// src/utils/shareCardCanvas.js — Scribe Stories Saf HTML5 Canvas Paylaşım Kartı Motoru (V2)
 import { getCoverUrl } from "./coverHelper";
 
 export const SHARE_CARD_FORMATS = {
   story: { id: "story", label: "Hikâye (9:16)", width: 1080, height: 1920 },
   post: { id: "post", label: "Gönderi (4:5)", width: 1080, height: 1350 },
+};
+
+export const BOOK_LAYOUT_PRESETS = [
+  { id: "classic", label: "Vitrin" },
+  { id: "cinematic", label: "Sinematik" },
+  { id: "quote_focus", label: "Alıntı Odaklı" },
+];
+
+export const QUOTE_SCALE_PRESETS = [
+  { id: "sm", label: "Küçük", factor: 0.88 },
+  { id: "md", label: "Orta", factor: 1.0 },
+  { id: "lg", label: "Büyük", factor: 1.18 },
+];
+
+const SHARE_CARD_GOOGLE_FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500;1,600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;1,9..144,500;1,9..144,600&family=Lora:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@0,700;0,800;1,500;1,600&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,500&display=swap";
+
+export const SHARE_CARD_FONTS = {
+  classic: {
+    id: "classic",
+    label: "Klasik Roman",
+    previewFamily: '"Playfair Display", Georgia, serif',
+    titleFamily: '"Playfair Display", Georgia, serif',
+    quoteFamily: '"Lora", Georgia, serif',
+    uiFamily: '"Inter", "Plus Jakarta Sans", sans-serif',
+    titleWeight: 800,
+    quoteWeight: 500,
+    quoteItalic: true,
+    quoteSizeBonus: 0,
+    loadSpecs: ['800 56px "Playfair Display"', 'italic 500 32px "Lora"'],
+  },
+  editorial: {
+    id: "editorial",
+    label: "Modern Dergi",
+    previewFamily: '"Fraunces", Georgia, serif',
+    titleFamily: '"Fraunces", Georgia, serif',
+    quoteFamily: '"Lora", Georgia, serif',
+    uiFamily: '"Plus Jakarta Sans", sans-serif',
+    titleWeight: 800,
+    quoteWeight: 500,
+    quoteItalic: true,
+    quoteSizeBonus: 0,
+    loadSpecs: ['800 56px "Fraunces"', 'italic 500 32px "Lora"', '700 22px "Plus Jakarta Sans"'],
+  },
+  modern: {
+    id: "modern",
+    label: "Sade Modern",
+    previewFamily: '"Plus Jakarta Sans", sans-serif',
+    titleFamily: '"Plus Jakarta Sans", sans-serif',
+    quoteFamily: '"Plus Jakarta Sans", sans-serif',
+    uiFamily: '"Plus Jakarta Sans", sans-serif',
+    titleWeight: 800,
+    quoteWeight: 600,
+    quoteItalic: false,
+    quoteSizeBonus: -2,
+    loadSpecs: ['800 54px "Plus Jakarta Sans"', '600 30px "Plus Jakarta Sans"'],
+  },
+  poetic: {
+    id: "poetic",
+    label: "Şiirsel",
+    previewFamily: '"Caveat", cursive',
+    titleFamily: '"Cormorant Garamond", Georgia, serif',
+    quoteFamily: '"Caveat", cursive',
+    uiFamily: '"Plus Jakarta Sans", sans-serif',
+    titleWeight: 700,
+    quoteWeight: 600,
+    quoteItalic: false,
+    quoteSizeBonus: 11,
+    loadSpecs: ['700 62px "Cormorant Garamond"', '600 42px "Caveat"', '700 22px "Plus Jakarta Sans"'],
+  },
+  typewriter: {
+    id: "typewriter",
+    label: "Daktilo",
+    previewFamily: '"Courier Prime", monospace',
+    titleFamily: '"Courier Prime", monospace',
+    quoteFamily: '"Courier Prime", monospace',
+    uiFamily: '"Plus Jakarta Sans", sans-serif',
+    titleWeight: 700,
+    quoteWeight: 400,
+    quoteItalic: false,
+    quoteSizeBonus: -3,
+    loadSpecs: ['700 52px "Courier Prime"', '400 28px "Courier Prime"', '700 22px "Plus Jakarta Sans"'],
+  },
 };
 
 export const SHARE_CARD_THEMES = {
@@ -61,6 +144,62 @@ export const SHARE_CARD_THEMES = {
     glowA: "rgba(244, 200, 122, 0.12)",
     glowB: "rgba(96, 130, 210, 0.16)",
   },
+  emerald: {
+    id: "emerald",
+    label: "Zümrüt Orman",
+    swatch: "#1E4D3F",
+    bgStops: ["#0E2720", "#1E4D3F", "#0A1A15"],
+    ink: "#F6F4EC",
+    inkMuted: "rgba(246, 244, 236, 0.78)",
+    accent: "#E8CFA0",
+    accentSoft: "rgba(232, 207, 160, 0.15)",
+    border: "rgba(232, 207, 160, 0.26)",
+    cardBg: "rgba(10, 26, 21, 0.52)",
+    markBg: "#E8CFA0",
+    markInk: "#0E2720",
+    pillBg: "#E8CFA0",
+    pillInk: "#0E2720",
+    glowA: "rgba(232, 207, 160, 0.14)",
+    glowB: "rgba(44, 122, 98, 0.22)",
+  },
+  plum: {
+    id: "plum",
+    label: "Mürdüm Gül",
+    swatch: "#7A334E",
+    bgStops: ["#3A1326", "#7A334E", "#210A15"],
+    ink: "#FDF7F9",
+    inkMuted: "rgba(253, 247, 249, 0.78)",
+    accent: "#F5C6D3",
+    accentSoft: "rgba(245, 198, 211, 0.16)",
+    border: "rgba(245, 198, 211, 0.26)",
+    cardBg: "rgba(33, 10, 21, 0.48)",
+    markBg: "#F5C6D3",
+    markInk: "#3A1326",
+    pillBg: "#F5C6D3",
+    pillInk: "#3A1326",
+    glowA: "rgba(245, 198, 211, 0.16)",
+    glowB: "rgba(164, 68, 106, 0.22)",
+  },
+  pastel: {
+    id: "pastel",
+    label: "Canlı Defter",
+    swatch: "linear-gradient(135deg, #CCE0FF 0%, #FFD6CE 55%, #FFE47A 100%)",
+    bgStops: ["#FCFBF7", "#FCFBF7", "#F7F4EC"],
+    ink: "#172546",
+    inkMuted: "#546078",
+    accent: "#21469A",
+    accentSecondary: "#E3646C",
+    accentSoft: "rgba(33, 70, 154, 0.10)",
+    border: "rgba(33, 70, 154, 0.20)",
+    cardBg: "rgba(230, 240, 255, 0.88)",
+    markBg: "#172546",
+    markInk: "#FFFFFF",
+    pillBg: "#FFE47A",
+    pillInk: "#172546",
+    glowA: "rgba(204, 224, 255, 0.72)",
+    glowB: "rgba(255, 214, 206, 0.62)",
+    isNotebook: true,
+  },
 };
 
 export const BOOK_BADGE_PRESETS = [
@@ -76,8 +215,15 @@ export const AUTHOR_MOTTO_PRESETS = [
   "Yeni dünyalarda buluşalım.",
 ];
 
-const SERIF = '"Playfair Display", Georgia, "Times New Roman", serif';
-const SANS = '"Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+export function ensureShareCardFontsLoaded() {
+  if (typeof document === "undefined") return;
+  if (document.getElementById("scribe-share-card-fonts")) return;
+  const link = document.createElement("link");
+  link.id = "scribe-share-card-fonts";
+  link.rel = "stylesheet";
+  link.href = SHARE_CARD_GOOGLE_FONTS_URL;
+  document.head.appendChild(link);
+}
 
 const imageCache = new Map();
 
@@ -168,9 +314,26 @@ function wrapLines(ctx, text, maxWidth, maxLines = 4) {
   return lines.slice(0, maxLines);
 }
 
-function drawBookCover3D(ctx, img, x, y, w, h, theme) {
+function getEffectiveTheme(theme, cinematic) {
+  if (!cinematic) return theme;
+  return {
+    ...theme,
+    ink: "#FAF6F0",
+    inkMuted: "rgba(250, 246, 240, 0.80)",
+    accent: theme.isNotebook ? "#FFE47A" : theme.id === "cream" ? "#F2C6A0" : theme.accent,
+    accentSoft: "rgba(255, 255, 255, 0.14)",
+    border: "rgba(255, 255, 255, 0.24)",
+    cardBg: "rgba(15, 11, 10, 0.56)",
+    markBg: "#FAF6F0",
+    markInk: "#1E1511",
+    pillBg: "rgba(250, 246, 240, 0.94)",
+    pillInk: "#1E1511",
+  };
+}
+
+function drawBookCover3D(ctx, img, x, y, w, h, theme, fontPack) {
   ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.34)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
   ctx.shadowBlur = 46;
   ctx.shadowOffsetX = -10;
   ctx.shadowOffsetY = 22;
@@ -192,7 +355,7 @@ function drawBookCover3D(ctx, img, x, y, w, h, theme) {
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = theme.accent;
-    ctx.font = `800 ${Math.round(w * 0.3)}px ${SERIF}`;
+    ctx.font = `800 ${Math.round(w * 0.3)}px ${fontPack.titleFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("S.", x + w / 2, y + h / 2);
@@ -221,26 +384,76 @@ function drawBookCover3D(ctx, img, x, y, w, h, theme) {
   ctx.restore();
 }
 
-function drawBackgroundAndFrame(ctx, W, H, theme) {
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, theme.bgStops[0]);
-  bg.addColorStop(0.55, theme.bgStops[1]);
-  bg.addColorStop(1, theme.bgStops[2]);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+function drawBackgroundAndFrame(ctx, W, H, theme, coverForCinematic = null) {
+  if (coverForCinematic) {
+    ctx.save();
+    ctx.filter = "blur(32px)";
+    drawImageCoverFit(ctx, coverForCinematic, -80, -80, W + 160, H + 160);
+    ctx.restore();
 
-  // Soft ambient radial glows
-  const glow1 = ctx.createRadialGradient(W * 0.16, H * 0.14, 10, W * 0.16, H * 0.14, W * 0.56);
-  glow1.addColorStop(0, theme.glowA);
-  glow1.addColorStop(1, "transparent");
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, W, H);
+    const scrim = ctx.createLinearGradient(0, 0, 0, H);
+    scrim.addColorStop(0, "rgba(12, 9, 10, 0.62)");
+    scrim.addColorStop(0.5, "rgba(16, 11, 10, 0.72)");
+    scrim.addColorStop(1, "rgba(10, 8, 8, 0.88)");
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, theme.bgStops[0]);
+    bg.addColorStop(0.55, theme.bgStops[1]);
+    bg.addColorStop(1, theme.bgStops[2]);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
 
-  const glow2 = ctx.createRadialGradient(W * 0.88, H * 0.86, 10, W * 0.88, H * 0.86, W * 0.62);
-  glow2.addColorStop(0, theme.glowB);
-  glow2.addColorStop(1, "transparent");
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, W, H);
+    if (theme.isNotebook) {
+      // Subtle ruled notebook paper lines
+      ctx.save();
+      ctx.strokeStyle = "rgba(33, 70, 154, 0.065)";
+      ctx.lineWidth = 1.5;
+      for (let y = 44; y < H; y += 46) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      // Subtle coral margin rule
+      ctx.strokeStyle = "rgba(227, 100, 108, 0.18)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(68, 0);
+      ctx.lineTo(68, H);
+      ctx.stroke();
+
+      // Soft luminous pastel corner orbs
+      ctx.fillStyle = "rgba(204, 224, 255, 0.68)";
+      ctx.beginPath();
+      ctx.arc(W - 60, 40, 210, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255, 214, 206, 0.58)";
+      ctx.beginPath();
+      ctx.arc(40, H - 60, 195, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(231, 221, 255, 0.58)";
+      ctx.beginPath();
+      ctx.arc(W - 10, H - 310, 130, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      const glow1 = ctx.createRadialGradient(W * 0.16, H * 0.14, 10, W * 0.16, H * 0.14, W * 0.56);
+      glow1.addColorStop(0, theme.glowA);
+      glow1.addColorStop(1, "transparent");
+      ctx.fillStyle = glow1;
+      ctx.fillRect(0, 0, W, H);
+
+      const glow2 = ctx.createRadialGradient(W * 0.88, H * 0.86, 10, W * 0.88, H * 0.86, W * 0.62);
+      glow2.addColorStop(0, theme.glowB);
+      glow2.addColorStop(1, "transparent");
+      ctx.fillStyle = glow2;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
 
   // Outer editorial hairline frame
   ctx.save();
@@ -251,30 +464,27 @@ function drawBackgroundAndFrame(ctx, W, H, theme) {
   ctx.restore();
 }
 
-function drawTopBar(ctx, W, topY, theme, labelText, pillText) {
+function drawTopBar(ctx, W, topY, theme, fontPack, labelText, pillText) {
   const padX = 86;
 
-  // Monogram mark
   drawRoundedRect(ctx, padX, topY, 56, 56, 15);
   ctx.fillStyle = theme.markBg;
   ctx.fill();
 
   ctx.fillStyle = theme.markInk;
-  ctx.font = `900 30px ${SERIF}`;
+  ctx.font = `900 30px ${fontPack.titleFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("S.", padX + 28, topY + 30);
 
-  // Brand label
   ctx.fillStyle = theme.ink;
-  ctx.font = `800 22px ${SANS}`;
+  ctx.font = `800 22px ${fontPack.uiFamily}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillText(labelText, padX + 74, topY + 29);
 
-  // Optional right pill
   if (pillText) {
-    ctx.font = `800 18px ${SANS}`;
+    ctx.font = `800 18px ${fontPack.uiFamily}`;
     const textW = ctx.measureText(pillText).width;
     const pillW = textW + 44;
     const pillH = 48;
@@ -292,7 +502,7 @@ function drawTopBar(ctx, W, topY, theme, labelText, pillText) {
   }
 }
 
-function drawFooter(ctx, W, H, theme, isStory) {
+function drawFooter(ctx, W, H, theme, fontPack, isStory, socialHandle = "") {
   const padX = 86;
   const lineY = isStory ? H - 178 : H - 150;
 
@@ -307,21 +517,28 @@ function drawFooter(ctx, W, H, theme, isStory) {
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = theme.ink;
-  ctx.font = `800 28px ${SERIF}`;
+  ctx.font = `800 28px ${fontPack.titleFamily}`;
   ctx.fillText("scribetr.com", padX, textY - 2);
 
   ctx.fillStyle = theme.inkMuted;
-  ctx.font = `600 19px ${SANS}`;
+  ctx.font = `600 19px ${fontPack.uiFamily}`;
   ctx.fillText("Ücretsiz · Reklamsız · VPN'siz", padX, textY + 30);
 
+  const cleanHandle = String(socialHandle || "").trim();
   ctx.textAlign = "right";
   ctx.fillStyle = theme.accent;
-  ctx.font = `800 20px ${SANS}`;
-  ctx.fillText("Google Play", W - padX, textY - 2);
+  ctx.font = `800 20px ${fontPack.uiFamily}`;
+  ctx.fillText(cleanHandle || "Google Play", W - padX, textY - 2);
 
   ctx.fillStyle = theme.inkMuted;
-  ctx.font = `600 19px ${SANS}`;
-  ctx.fillText("Scribe Stories", W - padX, textY + 30);
+  ctx.font = `600 19px ${fontPack.uiFamily}`;
+  ctx.fillText(cleanHandle ? "Scribe Stories · Google Play" : "Scribe Stories", W - padX, textY + 30);
+}
+
+function normalizeHandle(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  return trimmed.startsWith("@") ? trimmed : `@${trimmed}`;
 }
 
 export async function renderShareCardToCanvas(canvas, options) {
@@ -330,6 +547,11 @@ export async function renderShareCardToCanvas(canvas, options) {
     mode = "book",
     format = "story",
     themeId = "terracotta",
+    fontId = "classic",
+    bookLayout = "classic",
+    quoteScale = "md",
+    showChapterCount = true,
+    socialHandle = "",
     book = null,
     books = [],
     author = {},
@@ -338,51 +560,164 @@ export async function renderShareCardToCanvas(canvas, options) {
     authorMotto = "Kelimelerimle dünyalar kuruyorum.",
   } = options;
 
+  ensureShareCardFontsLoaded();
+
   const fmt = SHARE_CARD_FORMATS[format] || SHARE_CARD_FORMATS.story;
-  const theme = SHARE_CARD_THEMES[themeId] || SHARE_CARD_THEMES.terracotta;
+  const baseTheme = SHARE_CARD_THEMES[themeId] || SHARE_CARD_THEMES.terracotta;
+  const fontPack = SHARE_CARD_FONTS[fontId] || SHARE_CARD_FONTS.classic;
+  const scaleObj = QUOTE_SCALE_PRESETS.find((q) => q.id === quoteScale) || QUOTE_SCALE_PRESETS[1];
   const isStory = fmt.id === "story";
   const W = fmt.width;
   const H = fmt.height;
+  const formattedHandle = normalizeHandle(socialHandle);
 
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  if (typeof document !== "undefined" && document.fonts?.ready) {
+  if (typeof document !== "undefined" && document.fonts) {
     try {
       await Promise.race([
-        document.fonts.ready,
-        new Promise((r) => setTimeout(r, 1200)),
+        Promise.allSettled([
+          ...fontPack.loadSpecs.map((spec) => document.fonts.load(spec)),
+          document.fonts.ready,
+        ]),
+        new Promise((r) => setTimeout(r, 1500)),
       ]);
     } catch {
       // ignore font wait errors
     }
   }
 
-  drawBackgroundAndFrame(ctx, W, H, theme);
-
   if (mode === "book") {
     const activeBook = book || books[0] || {};
     const coverImg = await loadImageForCanvas(activeBook.cover_url || activeBook.cover_image);
+    const useCinematic = bookLayout === "cinematic" && Boolean(coverImg);
+    const theme = getEffectiveTheme(baseTheme, useCinematic);
 
-    drawTopBar(ctx, W, isStory ? 92 : 84, theme, "SCRIBE STORIES", badgeText);
+    drawBackgroundAndFrame(ctx, W, H, theme, useCinematic ? coverImg : null);
+    drawTopBar(ctx, W, isStory ? 92 : 84, theme, fontPack, "SCRIBE STORIES", badgeText);
 
-    // 3D Cover
+    const rawGenre = (activeBook.category || activeBook.genre || "").split("/")[0].trim();
+    const chCount = Number(activeBook.chapter_count) || 0;
+    const authorLabel = activeBook.author_username || author.username || "Scribe Yazarı";
+    const titleStr = (activeBook.title || "Scribe Hikâyesi").trim();
+    const effectiveQuote =
+      quoteText.trim() ||
+      (activeBook.description || "").trim() ||
+      "Scribe’da seni bekleyen bu yeni hikâyenin ilk bölümünü hemen keşfet.";
+
+    // LAYOUT: ALINTI ODAKLI (QUOTE FOCUS)
+    if (bookLayout === "quote_focus") {
+      const padX = 96;
+      const topContentY = isStory ? 250 : 206;
+
+      // Decorative oversized quote glyph
+      ctx.save();
+      ctx.fillStyle = theme.accent;
+      ctx.globalAlpha = 0.24;
+      ctx.font = `800 ${isStory ? 220 : 170}px ${fontPack.titleFamily}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("“", padX - 10, topContentY - 34);
+      ctx.restore();
+
+      const baseQSize = (isStory ? 54 : 44) + fontPack.quoteSizeBonus;
+      const qSize = Math.round(baseQSize * scaleObj.factor);
+      const qLineH = Math.round(qSize * 1.38);
+      const qPrefix = fontPack.quoteItalic ? "italic " : "";
+      ctx.font = `${qPrefix}${fontPack.quoteWeight} ${qSize}px ${fontPack.quoteFamily}`;
+      const maxQLines = isStory ? 7 : 5;
+      const quoteLines = wrapLines(ctx, effectiveQuote, W - padX * 2, maxQLines);
+
+      const quoteBlockH = quoteLines.length * qLineH;
+      const bottomCardH = isStory ? 286 : 244;
+      const bottomCardY = (isStory ? H - 228 : H - 196) - bottomCardH;
+      const availableTop = bottomCardY - topContentY - 40;
+      const quoteStartY = topContentY + Math.max(40, (availableTop - quoteBlockH) / 2);
+
+      ctx.fillStyle = theme.ink;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      quoteLines.forEach((line, idx) => {
+        ctx.fillText(line, padX, quoteStartY + idx * qLineH);
+      });
+
+      // Thin accent line under quote
+      const divY = Math.min(bottomCardY - 48, quoteStartY + quoteBlockH + 34);
+      ctx.strokeStyle = theme.accent;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(padX, divY);
+      ctx.lineTo(padX + 92, divY);
+      ctx.stroke();
+
+      // Horizontal book card at bottom
+      drawRoundedRect(ctx, padX, bottomCardY, W - padX * 2, bottomCardH, 28);
+      ctx.fillStyle = theme.cardBg;
+      ctx.fill();
+      ctx.strokeStyle = theme.border;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const miniW = isStory ? 148 : 124;
+      const miniH = Math.round(miniW * 1.5);
+      const miniX = padX + 34;
+      const miniY = bottomCardY + (bottomCardH - miniH) / 2;
+      drawBookCover3D(ctx, coverImg, miniX, miniY, miniW, miniH, theme, fontPack);
+
+      const textX = miniX + miniW + 38;
+      const textMaxW = W - padX - 36 - textX;
+      let ty = miniY + 8;
+
+      const metaBits = [];
+      if (rawGenre) metaBits.push(rawGenre.toLocaleUpperCase("tr-TR"));
+      if (showChapterCount && chCount > 0) metaBits.push(`${chCount} BÖLÜM`);
+      if (metaBits.length > 0) {
+        ctx.fillStyle = theme.accent;
+        ctx.font = `800 17px ${fontPack.uiFamily}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(metaBits.join(" · "), textX, ty);
+        ty += 34;
+      }
+
+      ctx.fillStyle = theme.ink;
+      const tSize = isStory ? 42 : 36;
+      ctx.font = `${fontPack.titleWeight} ${tSize}px ${fontPack.titleFamily}`;
+      const tLines = wrapLines(ctx, titleStr, textMaxW, 2);
+      const tLineH = Math.round(tSize * 1.15);
+      tLines.forEach((line, i) => {
+        ctx.fillText(line, textX, ty + i * tLineH);
+      });
+      ty += tLines.length * tLineH + 12;
+
+      ctx.fillStyle = theme.inkMuted;
+      ctx.font = `700 ${isStory ? 24 : 21}px ${fontPack.uiFamily}`;
+      ctx.fillText(`— ${authorLabel}`, textX, ty);
+
+      drawFooter(ctx, W, H, theme, fontPack, isStory, formattedHandle);
+      return;
+    }
+
+    // LAYOUT: CLASSIC (VITRIN) OR CINEMATIC
     const coverW = isStory ? 440 : 326;
     const coverH = Math.round(coverW * 1.5);
     const coverX = (W - coverW) / 2;
-    const coverY = isStory ? 218 : 186;
-    drawBookCover3D(ctx, coverImg, coverX, coverY, coverW, coverH, theme);
+    const coverY = isStory ? 214 : 184;
+    drawBookCover3D(ctx, coverImg, coverX, coverY, coverW, coverH, theme, fontPack);
 
-    let cursorY = coverY + coverH + (isStory ? 68 : 48);
+    let cursorY = coverY + coverH + (isStory ? 62 : 44);
 
-    // Genre pill
-    const rawGenre = (activeBook.category || activeBook.genre || "").split("/")[0].trim();
-    if (rawGenre) {
-      const genreLabel = rawGenre.toLocaleUpperCase("tr-TR");
-      ctx.font = `800 18px ${SANS}`;
-      const gw = ctx.measureText(genreLabel).width + 38;
+    // Genre + optional chapter count pill
+    const pillParts = [];
+    if (rawGenre) pillParts.push(rawGenre.toLocaleUpperCase("tr-TR"));
+    if (showChapterCount && chCount > 0) pillParts.push(`${chCount} BÖLÜM`);
+    if (pillParts.length > 0) {
+      const pillLabel = pillParts.join(" · ");
+      ctx.font = `800 18px ${fontPack.uiFamily}`;
+      const gw = ctx.measureText(pillLabel).width + 42;
       const gh = 42;
       drawRoundedRect(ctx, (W - gw) / 2, cursorY, gw, gh, 999);
       ctx.fillStyle = theme.accentSoft;
@@ -394,51 +729,46 @@ export async function renderShareCardToCanvas(canvas, options) {
       ctx.fillStyle = theme.accent;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(genreLabel, W / 2, cursorY + gh / 2 + 1);
-      cursorY += gh + (isStory ? 34 : 24);
+      ctx.fillText(pillLabel, W / 2, cursorY + gh / 2 + 1);
+      cursorY += gh + (isStory ? 30 : 22);
     }
 
     // Book title
-    const titleStr = (activeBook.title || "Scribe Hikâyesi").trim();
     ctx.fillStyle = theme.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const titleFontSize = isStory ? 64 : 52;
-    ctx.font = `800 ${titleFontSize}px ${SERIF}`;
+    const titleFontSize = isStory ? 62 : 50;
+    ctx.font = `${fontPack.titleWeight} ${titleFontSize}px ${fontPack.titleFamily}`;
     const titleLines = wrapLines(ctx, titleStr, W - 180, 2);
-    const titleLineH = Math.round(titleFontSize * 1.15);
+    const titleLineH = Math.round(titleFontSize * 1.14);
     titleLines.forEach((line, i) => {
       ctx.fillText(line, W / 2, cursorY + i * titleLineH);
     });
-    cursorY += titleLines.length * titleLineH + (isStory ? 18 : 12);
+    cursorY += titleLines.length * titleLineH + (isStory ? 16 : 10);
 
     // Author
-    const authorLabel = activeBook.author_username || author.username || "Scribe Yazarı";
     ctx.fillStyle = theme.accent;
-    ctx.font = `700 ${isStory ? 28 : 24}px ${SANS}`;
+    ctx.font = `700 ${isStory ? 28 : 24}px ${fontPack.uiFamily}`;
     ctx.fillText(`— ${authorLabel}`, W / 2, cursorY);
-    cursorY += isStory ? 72 : 52;
+    cursorY += isStory ? 68 : 48;
 
     // Quote / synopsis card
-    const effectiveQuote =
-      quoteText.trim() ||
-      (activeBook.description || "").trim() ||
-      "Scribe’da seni bekleyen bu yeni hikâyenin ilk bölümünü hemen keşfet.";
-
     const cardX = 96;
     const cardW = W - 192;
-    const qFontSize = isStory ? 32 : 27;
-    const qLineH = Math.round(qFontSize * 1.48);
-    ctx.font = `italic 500 ${qFontSize}px ${SERIF}`;
+    const baseQSize = (isStory ? 32 : 27) + fontPack.quoteSizeBonus;
+    const qFontSize = Math.round(baseQSize * scaleObj.factor);
+    const qLineH = Math.round(qFontSize * 1.44);
+    const qPrefix = fontPack.quoteItalic ? "italic " : "";
+    ctx.font = `${qPrefix}${fontPack.quoteWeight} ${qFontSize}px ${fontPack.quoteFamily}`;
     const maxQLines = isStory ? 5 : 3;
     const quoteLines = wrapLines(ctx, `“${effectiveQuote}”`, cardW - 92, maxQLines);
-    const padV = isStory ? 44 : 30;
+    const padV = isStory ? 42 : 28;
     const cardH = Math.min(
-      (isStory ? H - 220 : H - 182) - cursorY,
-      Math.max(124, quoteLines.length * qLineH + padV * 2)
+      (isStory ? H - 216 : H - 178) - cursorY,
+      Math.max(120, quoteLines.length * qLineH + padV * 2)
     );
 
-    if (cardH > 96) {
+    if (cardH > 92) {
       drawRoundedRect(ctx, cardX, cursorY, cardW, cardH, 26);
       ctx.fillStyle = theme.cardBg;
       ctx.fill();
@@ -446,9 +776,8 @@ export async function renderShareCardToCanvas(canvas, options) {
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Accent left stripe
       drawRoundedRect(ctx, cardX, cursorY + 20, 7, cardH - 40, 4);
-      ctx.fillStyle = theme.accent;
+      ctx.fillStyle = theme.accentSecondary || theme.accent;
       ctx.fill();
 
       ctx.fillStyle = theme.ink;
@@ -461,30 +790,29 @@ export async function renderShareCardToCanvas(canvas, options) {
       });
     }
 
-    drawFooter(ctx, W, H, theme, isStory);
+    drawFooter(ctx, W, H, theme, fontPack, isStory, formattedHandle);
     return;
   }
 
   // AUTHOR CARD MODE
-  drawTopBar(ctx, W, isStory ? 92 : 84, theme, "SCRIBE YAZARI", "YAZAR KARTI");
+  drawBackgroundAndFrame(ctx, W, H, baseTheme, null);
+  drawTopBar(ctx, W, isStory ? 92 : 84, baseTheme, fontPack, "SCRIBE YAZARI", "YAZAR KARTI");
 
   const authorName = (author.username || "Scribe Yazarı").trim();
   const avatarImg = await loadImageForCanvas(author.avatarUrl || author.avatar_url);
 
   const centerX = W / 2;
   const avatarR = isStory ? 116 : 92;
-  const avatarCY = isStory ? 410 : 322;
+  const avatarCY = isStory ? 404 : 318;
 
-  // Outer ring
   ctx.save();
   ctx.beginPath();
   ctx.arc(centerX, avatarCY, avatarR + 12, 0, Math.PI * 2);
-  ctx.strokeStyle = theme.accent;
+  ctx.strokeStyle = baseTheme.accent;
   ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
 
-  // Avatar fill / image
   ctx.save();
   ctx.beginPath();
   ctx.arc(centerX, avatarCY, avatarR, 0, Math.PI * 2);
@@ -492,30 +820,28 @@ export async function renderShareCardToCanvas(canvas, options) {
   if (avatarImg) {
     drawImageCoverFit(ctx, avatarImg, centerX - avatarR, avatarCY - avatarR, avatarR * 2, avatarR * 2);
   } else {
-    ctx.fillStyle = theme.accentSoft;
+    ctx.fillStyle = baseTheme.accentSoft;
     ctx.fillRect(centerX - avatarR, avatarCY - avatarR, avatarR * 2, avatarR * 2);
-    ctx.fillStyle = theme.accent;
-    ctx.font = `800 ${Math.round(avatarR * 0.88)}px ${SERIF}`;
+    ctx.fillStyle = baseTheme.accent;
+    ctx.font = `800 ${Math.round(avatarR * 0.88)}px ${fontPack.titleFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText((authorName[0] || "S").toLocaleUpperCase("tr-TR"), centerX, avatarCY + 4);
   }
   ctx.restore();
 
-  let cursorY = avatarCY + avatarR + (isStory ? 68 : 48);
+  let cursorY = avatarCY + avatarR + (isStory ? 66 : 46);
 
-  // Eyebrow
-  ctx.fillStyle = theme.accent;
-  ctx.font = `800 ${isStory ? 24 : 20}px ${SANS}`;
+  ctx.fillStyle = baseTheme.accent;
+  ctx.font = `800 ${isStory ? 24 : 20}px ${fontPack.uiFamily}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.fillText("BEN BİR SCRIBE YAZARIYIM", centerX, cursorY);
   cursorY += isStory ? 54 : 42;
 
-  // Author name
-  ctx.fillStyle = theme.ink;
-  const nameSize = isStory ? 74 : 60;
-  ctx.font = `800 ${nameSize}px ${SERIF}`;
+  ctx.fillStyle = baseTheme.ink;
+  const nameSize = isStory ? 74 : 58;
+  ctx.font = `${fontPack.titleWeight} ${nameSize}px ${fontPack.titleFamily}`;
   const nameLines = wrapLines(ctx, authorName, W - 180, 2);
   const nameLineH = Math.round(nameSize * 1.12);
   nameLines.forEach((line, idx) => {
@@ -523,37 +849,35 @@ export async function renderShareCardToCanvas(canvas, options) {
   });
   cursorY += nameLines.length * nameLineH + (isStory ? 34 : 26);
 
-  // Short divider
-  ctx.strokeStyle = theme.accent;
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = baseTheme.accentSecondary || baseTheme.accent;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.moveTo(centerX - 64, cursorY);
   ctx.lineTo(centerX + 64, cursorY);
   ctx.stroke();
   cursorY += isStory ? 44 : 32;
 
-  // Motto
   const finalMotto = (authorMotto || "Kelimelerimle dünyalar kuruyorum.").trim();
-  const mottoSize = isStory ? 38 : 31;
-  ctx.fillStyle = theme.inkMuted;
-  ctx.font = `italic 500 ${mottoSize}px ${SERIF}`;
+  const baseMottoSize = (isStory ? 38 : 31) + Math.round(fontPack.quoteSizeBonus * 0.8);
+  const mottoSize = Math.round(baseMottoSize * scaleObj.factor);
+  ctx.fillStyle = baseTheme.inkMuted;
+  const mPrefix = fontPack.quoteItalic ? "italic " : "";
+  ctx.font = `${mPrefix}${fontPack.quoteWeight} ${mottoSize}px ${fontPack.quoteFamily}`;
   const mottoLines = wrapLines(ctx, `“${finalMotto}”`, W - 210, 3);
   const mottoLineH = Math.round(mottoSize * 1.38);
   mottoLines.forEach((line, idx) => {
     ctx.fillText(line, centerX, cursorY + idx * mottoLineH);
   });
-  cursorY += mottoLines.length * mottoLineH + (isStory ? 78 : 50);
+  cursorY += mottoLines.length * mottoLineH + (isStory ? 76 : 48);
 
-  // Mini book covers shelf if author has books
   const shelfBooks = (books || []).slice(0, 3);
   if (shelfBooks.length > 0) {
-    const labelY = cursorY;
-    ctx.fillStyle = theme.accent;
-    ctx.font = `800 18px ${SANS}`;
+    ctx.fillStyle = baseTheme.accent;
+    ctx.font = `800 18px ${fontPack.uiFamily}`;
     ctx.fillText(
       books.length === 1 ? "YAYINDAKİ ESERİM" : `YAYINDAKİ ESERLERİM (${books.length})`,
       centerX,
-      labelY
+      cursorY
     );
     cursorY += 44;
 
@@ -561,7 +885,12 @@ export async function renderShareCardToCanvas(canvas, options) {
       shelfBooks.map((b) => loadImageForCanvas(b.cover_url || b.cover_image))
     );
 
-    const thumbW = shelfBooks.length === 1 ? (isStory ? 250 : 196) : shelfBooks.length === 2 ? (isStory ? 210 : 172) : (isStory ? 186 : 154);
+    const thumbW =
+      shelfBooks.length === 1
+        ? isStory ? 250 : 196
+        : shelfBooks.length === 2
+        ? isStory ? 210 : 172
+        : isStory ? 186 : 154;
     const thumbH = Math.round(thumbW * 1.5);
     const gap = shelfBooks.length === 3 ? 34 : 42;
     const totalW = shelfBooks.length * thumbW + (shelfBooks.length - 1) * gap;
@@ -569,10 +898,10 @@ export async function renderShareCardToCanvas(canvas, options) {
 
     shelfBooks.forEach((b, i) => {
       const bx = startX + i * (thumbW + gap);
-      drawBookCover3D(ctx, loadedCovers[i], bx, cursorY, thumbW, thumbH, theme);
+      drawBookCover3D(ctx, loadedCovers[i], bx, cursorY, thumbW, thumbH, baseTheme, fontPack);
 
-      ctx.fillStyle = theme.ink;
-      ctx.font = `700 ${isStory ? 20 : 17}px ${SERIF}`;
+      ctx.fillStyle = baseTheme.ink;
+      ctx.font = `700 ${isStory ? 20 : 17}px ${fontPack.titleFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       const captionLines = wrapLines(ctx, b.title || "", thumbW + 14, 1);
@@ -582,5 +911,5 @@ export async function renderShareCardToCanvas(canvas, options) {
     });
   }
 
-  drawFooter(ctx, W, H, theme, isStory);
+  drawFooter(ctx, W, H, baseTheme, fontPack, isStory, formattedHandle);
 }

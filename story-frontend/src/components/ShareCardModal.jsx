@@ -3,8 +3,12 @@ import { createPortal } from "react-dom";
 import {
   SHARE_CARD_FORMATS,
   SHARE_CARD_THEMES,
+  SHARE_CARD_FONTS,
+  BOOK_LAYOUT_PRESETS,
+  QUOTE_SCALE_PRESETS,
   BOOK_BADGE_PRESETS,
   AUTHOR_MOTTO_PRESETS,
+  ensureShareCardFontsLoaded,
   renderShareCardToCanvas,
 } from "../utils/shareCardCanvas";
 import "./shareCardModal.css";
@@ -28,10 +32,15 @@ export default function ShareCardModal({
   const [mode, setMode] = useState(resolvedInitialMode);
   const [selectedBookId, setSelectedBookId] = useState(allBooks[0]?.id ?? "");
   const [format, setFormat] = useState("story");
+  const [bookLayout, setBookLayout] = useState("classic");
   const [themeId, setThemeId] = useState("terracotta");
+  const [fontId, setFontId] = useState("classic");
+  const [quoteScale, setQuoteScale] = useState("md");
+  const [showChapterCount, setShowChapterCount] = useState(true);
   const [badgeId, setBadgeId] = useState("live");
   const [quoteText, setQuoteText] = useState("");
   const [authorMotto, setAuthorMotto] = useState(AUTHOR_MOTTO_PRESETS[0]);
+  const [socialHandle, setSocialHandle] = useState("");
   const [rendering, setRendering] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [canShareFiles, setCanShareFiles] = useState(false);
@@ -45,6 +54,7 @@ export default function ShareCardModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    ensureShareCardFontsLoaded();
     const nextMode = initialMode === "book" && !hasBooks ? "author" : initialMode;
     setMode(nextMode);
     const first = book || books?.[0] || null;
@@ -90,6 +100,11 @@ export default function ShareCardModal({
       mode,
       format,
       themeId,
+      fontId,
+      bookLayout,
+      quoteScale,
+      showChapterCount,
+      socialHandle,
       book: activeBook,
       books: allBooks,
       author,
@@ -108,6 +123,11 @@ export default function ShareCardModal({
     mode,
     format,
     themeId,
+    fontId,
+    bookLayout,
+    quoteScale,
+    showChapterCount,
+    socialHandle,
     badgeId,
     quoteText,
     authorMotto,
@@ -235,150 +255,229 @@ export default function ShareCardModal({
 
           {/* Sağ: Ayarlar */}
           <div className="scm-controls-col">
-            {hasBooks && (
+            <div className="scm-controls-scroll">
+              {hasBooks && (
+                <div className="scm-field">
+                  <span className="scm-label">Kart Türü</span>
+                  <div className="scm-segmented">
+                    <button
+                      type="button"
+                      className={`scm-seg-btn ${mode === "book" ? "active" : ""}`}
+                      onClick={() => setMode("book")}
+                    >
+                      Kitap &amp; Alıntı Kartı
+                    </button>
+                    <button
+                      type="button"
+                      className={`scm-seg-btn ${mode === "author" ? "active" : ""}`}
+                      onClick={() => setMode("author")}
+                    >
+                      Scribe Yazar Kartı
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {mode === "book" && allBooks.length > 1 && (
+                <div className="scm-field">
+                  <label className="scm-label" htmlFor="scm-book-select">Kitap Seç</label>
+                  <select
+                    id="scm-book-select"
+                    className="scm-select"
+                    value={activeBook?.id ?? ""}
+                    onChange={(e) => handleBookSelect(e.target.value)}
+                  >
+                    {allBooks.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {mode === "book" && (
+                <div className="scm-field">
+                  <span className="scm-label">Düzen</span>
+                  <div className="scm-segmented scm-segmented--3">
+                    {BOOK_LAYOUT_PRESETS.map((layout) => (
+                      <button
+                        key={layout.id}
+                        type="button"
+                        className={`scm-seg-btn ${bookLayout === layout.id ? "active" : ""}`}
+                        onClick={() => setBookLayout(layout.id)}
+                      >
+                        {layout.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="scm-field">
-                <span className="scm-label">Kart Türü</span>
+                <span className="scm-label">Boyut</span>
                 <div className="scm-segmented">
-                  <button
-                    type="button"
-                    className={`scm-seg-btn ${mode === "book" ? "active" : ""}`}
-                    onClick={() => setMode("book")}
-                  >
-                    Kitap &amp; Alıntı Kartı
-                  </button>
-                  <button
-                    type="button"
-                    className={`scm-seg-btn ${mode === "author" ? "active" : ""}`}
-                    onClick={() => setMode("author")}
-                  >
-                    Scribe Yazar Kartı
-                  </button>
+                  {Object.values(SHARE_CARD_FORMATS).map((fmt) => (
+                    <button
+                      key={fmt.id}
+                      type="button"
+                      className={`scm-seg-btn ${format === fmt.id ? "active" : ""}`}
+                      onClick={() => setFormat(fmt.id)}
+                    >
+                      {fmt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
-            )}
 
-            {mode === "book" && allBooks.length > 1 && (
               <div className="scm-field">
-                <label className="scm-label" htmlFor="scm-book-select">Kitap Seç</label>
-                <select
-                  id="scm-book-select"
-                  className="scm-select"
-                  value={activeBook?.id ?? ""}
-                  onChange={(e) => handleBookSelect(e.target.value)}
-                >
-                  {allBooks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.title}
-                    </option>
+                <span className="scm-label">Yazı Tipi</span>
+                <div className="scm-chips">
+                  {Object.values(SHARE_CARD_FONTS).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`scm-font-btn ${fontId === f.id ? "active" : ""}`}
+                      style={{ fontFamily: f.previewFamily }}
+                      onClick={() => setFontId(f.id)}
+                    >
+                      {f.label}
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-            )}
 
-            <div className="scm-field">
-              <span className="scm-label">Boyut</span>
-              <div className="scm-segmented">
-                {Object.values(SHARE_CARD_FORMATS).map((fmt) => (
-                  <button
-                    key={fmt.id}
-                    type="button"
-                    className={`scm-seg-btn ${format === fmt.id ? "active" : ""}`}
-                    onClick={() => setFormat(fmt.id)}
-                  >
-                    {fmt.label}
-                  </button>
-                ))}
+              <div className="scm-field">
+                <span className="scm-label">Tema</span>
+                <div className="scm-themes">
+                  {Object.values(SHARE_CARD_THEMES).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`scm-theme-btn ${themeId === t.id ? "active" : ""}`}
+                      onClick={() => setThemeId(t.id)}
+                    >
+                      <span
+                        className="scm-swatch"
+                        style={{ background: t.swatch }}
+                        aria-hidden="true"
+                      />
+                      <span>{t.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="scm-field">
-              <span className="scm-label">Tema</span>
-              <div className="scm-themes">
-                {Object.values(SHARE_CARD_THEMES).map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className={`scm-theme-btn ${themeId === t.id ? "active" : ""}`}
-                    onClick={() => setThemeId(t.id)}
-                  >
-                    <span
-                      className="scm-swatch"
-                      style={{ background: t.swatch }}
-                      aria-hidden="true"
+              {mode === "book" ? (
+                <>
+                  <div className="scm-field">
+                    <span className="scm-label">Üst Etiket &amp; Ek</span>
+                    <div className="scm-chips">
+                      {BOOK_BADGE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={`scm-chip ${badgeId === preset.id ? "active" : ""}`}
+                          onClick={() => setBadgeId(preset.id)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      {(Number(activeBook?.chapter_count) || 0) > 0 && (
+                        <button
+                          type="button"
+                          className={`scm-chip ${showChapterCount ? "active" : ""}`}
+                          onClick={() => setShowChapterCount((v) => !v)}
+                        >
+                          {showChapterCount ? "✓ " : ""}Bölüm Sayısı
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="scm-field">
+                    <div className="scm-label-row">
+                      <label className="scm-label" htmlFor="scm-quote-input">
+                        Alıntı veya Kısa Konu
+                      </label>
+                      <span className="scm-char-count">{quoteText.length}/220</span>
+                    </div>
+                    <textarea
+                      id="scm-quote-input"
+                      className="scm-textarea"
+                      rows={3}
+                      maxLength={220}
+                      value={quoteText}
+                      onChange={(e) => setQuoteText(e.target.value)}
+                      placeholder="Kitabından çarpıcı bir alıntı ya da kısa tanıtım yazabilirsin..."
                     />
-                    <span>{t.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {mode === "book" ? (
-              <>
+                  </div>
+                </>
+              ) : (
                 <div className="scm-field">
-                  <span className="scm-label">Üst Etiket</span>
+                  <div className="scm-label-row">
+                    <label className="scm-label" htmlFor="scm-motto-input">
+                      İmza Cümlen
+                    </label>
+                    <span className="scm-char-count">{authorMotto.length}/90</span>
+                  </div>
+                  <input
+                    id="scm-motto-input"
+                    type="text"
+                    className="scm-input"
+                    maxLength={90}
+                    value={authorMotto}
+                    onChange={(e) => setAuthorMotto(e.target.value)}
+                    placeholder="Kelimelerimle dünyalar kuruyorum."
+                  />
                   <div className="scm-chips">
-                    {BOOK_BADGE_PRESETS.map((preset) => (
+                    {AUTHOR_MOTTO_PRESETS.map((preset) => (
                       <button
-                        key={preset.id}
+                        key={preset}
                         type="button"
-                        className={`scm-chip ${badgeId === preset.id ? "active" : ""}`}
-                        onClick={() => setBadgeId(preset.id)}
+                        className={`scm-chip ${authorMotto === preset ? "active" : ""}`}
+                        onClick={() => setAuthorMotto(preset)}
                       >
-                        {preset.label}
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="scm-inline-row">
+                <div className="scm-field">
+                  <span className="scm-label">Yazı Boyutu</span>
+                  <div className="scm-segmented scm-segmented--3">
+                    {QUOTE_SCALE_PRESETS.map((q) => (
+                      <button
+                        key={q.id}
+                        type="button"
+                        className={`scm-seg-btn scm-seg-btn--sm ${quoteScale === q.id ? "active" : ""}`}
+                        onClick={() => setQuoteScale(q.id)}
+                      >
+                        {q.label}
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div className="scm-field">
-                  <div className="scm-label-row">
-                    <label className="scm-label" htmlFor="scm-quote-input">
-                      Alıntı veya Kısa Konu
-                    </label>
-                    <span className="scm-char-count">{quoteText.length}/220</span>
-                  </div>
-                  <textarea
-                    id="scm-quote-input"
-                    className="scm-textarea"
-                    rows={3}
-                    maxLength={220}
-                    value={quoteText}
-                    onChange={(e) => setQuoteText(e.target.value)}
-                    placeholder="Kitabından çarpıcı bir alıntı ya da kısa tanıtım yazabilirsin..."
+                  <label className="scm-label" htmlFor="scm-handle-input">
+                    IG / TikTok (İsteğe bağlı)
+                  </label>
+                  <input
+                    id="scm-handle-input"
+                    type="text"
+                    className="scm-input"
+                    maxLength={40}
+                    value={socialHandle}
+                    onChange={(e) => setSocialHandle(e.target.value)}
+                    placeholder="@kullaniciadi"
                   />
                 </div>
-              </>
-            ) : (
-              <div className="scm-field">
-                <div className="scm-label-row">
-                  <label className="scm-label" htmlFor="scm-motto-input">
-                    İmza Cümlen
-                  </label>
-                  <span className="scm-char-count">{authorMotto.length}/90</span>
-                </div>
-                <input
-                  id="scm-motto-input"
-                  type="text"
-                  className="scm-input"
-                  maxLength={90}
-                  value={authorMotto}
-                  onChange={(e) => setAuthorMotto(e.target.value)}
-                  placeholder="Kelimelerimle dünyalar kuruyorum."
-                />
-                <div className="scm-chips">
-                  {AUTHOR_MOTTO_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      className={`scm-chip ${authorMotto === preset ? "active" : ""}`}
-                      onClick={() => setAuthorMotto(preset)}
-                    >
-                      {preset}
-                    </button>
-                  ))}
-                </div>
               </div>
-            )}
+            </div>
 
             <div className="scm-actions">
               <button
