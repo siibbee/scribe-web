@@ -155,6 +155,19 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
   }
 });
 
+function formatChapterRow(row) {
+  return {
+    id: row.id.toString(),
+    storyId: row.story_id.toString(),
+    chapterNumber: row.chapter_number,
+    title: row.title,
+    content: row.content,
+    musicUrl: row.music_url || null,
+    musicTitle: row.music_title || null,
+    createdAt: row.created_at ? new Date(row.created_at).toLocaleDateString('tr-TR') : 'Bugün',
+  };
+}
+
 // 4. BÖLÜM DÜZENLE
 router.put('/:id', requireAuth, async (req, res) => {
   try {
@@ -164,6 +177,91 @@ router.put('/:id', requireAuth, async (req, res) => {
     const hasMusicTitle = musicTitle !== undefined || music_title !== undefined;
     const cleanMusicUrl = hasMusicUrl ? sanitizeMusicUrl(musicUrl ?? music_url) : undefined;
     const cleanMusicTitle = hasMusicTitle ? sanitizeMusicTitle(musicTitle ?? music_title) : undefined;
+
+    // Eski mobil sürümlerdeki geçici "ch-auto-<storyId>-<num>" bölüm ID'lerini gerçek bölüme çevir
+    const autoMatch = String(id).match(/^ch-auto-(\d+)-(\d+)$/);
+    if (autoMatch) {
+      const storyId = parseInt(autoMatch[1], 10);
+      const parsedNum = parseInt(chapterNumber, 10);
+      const finalNum = Number.isFinite(parsedNum) && parsedNum > 0
+        ? parsedNum
+        : parseInt(autoMatch[2], 10) || 1;
+      const cleanTitle = typeof title === 'string' ? title.trim() : '';
+      const cleanContent = typeof content === 'string' ? content.trim() : '';
+
+      if (!cleanTitle || !cleanContent) {
+        return res.status(400).json({ error: 'Bölüm başlığı ve içeriği zorunludur.' });
+      }
+
+      const storyRes = await pool.query(
+        'SELECT id, title, author_id FROM stories WHERE id = $1',
+        [storyId]
+      );
+      if (storyRes.rows.length === 0) {
+        return res.status(404).json({ error: 'Kitap bulunamadı.' });
+      }
+      if (storyRes.rows[0].author_id !== req.user.id) {
+        return res.status(403).json({ error: 'Bu bölüme düzenleme yetkiniz yok.' });
+      }
+
+      const existingRes = await pool.query(
+        'SELECT id FROM chapters WHERE story_id = $1 AND chapter_number = $2 LIMIT 1',
+        [storyId, finalNum]
+      );
+
+      let savedRow;
+      if (existingRes.rows.length > 0) {
+        const upRes = await pool.query(
+          `UPDATE chapters
+           SET title = $1,
+               content = $2,
+               chapter_number = $3,
+               order_number = $3,
+               music_url = CASE WHEN $5 THEN $6 ELSE music_url END,
+               music_title = CASE WHEN $7 THEN $8 ELSE music_title END,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $4
+           RETURNING *;`,
+          [
+            cleanTitle,
+            cleanContent,
+            finalNum,
+            existingRes.rows[0].id,
+            hasMusicUrl,
+            cleanMusicUrl ?? null,
+            hasMusicTitle,
+            cleanMusicTitle ?? null,
+          ]
+        );
+        savedRow = upRes.rows[0];
+      } else {
+        const insRes = await pool.query(
+          `INSERT INTO chapters (story_id, book_id, chapter_number, order_number, title, content, music_url, music_title)
+           VALUES ($1, $1, $2, $2, $3, $4, $5, $6)
+           RETURNING *;`,
+          [
+            storyId,
+            finalNum,
+            cleanTitle,
+            cleanContent,
+            cleanMusicUrl ?? null,
+            cleanMusicTitle ?? null,
+          ]
+        );
+        savedRow = insRes.rows[0];
+      }
+
+      await pool.query('UPDATE stories SET updated_at = CURRENT_TIMESTAMP WHERE id = $1', [storyId]);
+
+      return res.json({
+        message: 'Bölüm kaydedildi!',
+        chapter: formatChapterRow(savedRow),
+      });
+    }
+
+    if (!/^\d+$/.test(String(id))) {
+      return res.status(400).json({ error: 'Geçersiz bölüm kimliği.' });
+    }
 
     // Yetki kontrolü (Bölümün ait olduğu hikayenin yazarı mı?)
     const checkRes = await pool.query(
@@ -186,6 +284,7 @@ router.put('/:id', requireAuth, async (req, res) => {
        SET title = COALESCE($1, title),
            content = COALESCE($2, content),
            chapter_number = COALESCE($3, chapter_number),
+           order_number = COALESCE($3, order_number),
            music_url = CASE WHEN $5 THEN $6 ELSE music_url END,
            music_title = CASE WHEN $7 THEN $8 ELSE music_title END,
            updated_at = CURRENT_TIMESTAMP
@@ -203,7 +302,7 @@ router.put('/:id', requireAuth, async (req, res) => {
       ]
     );
 
-    res.json({ message: 'Bölüm güncellendi!', chapter: updated.rows[0] });
+    res.json({ message: 'Bölüm güncellendi!', chapter: formatChapterRow(updated.rows[0]) });
   } catch (err) {
     console.error('Bölüm düzenleme hatası:', err);
     res.status(500).json({ error: 'Bölüm düzenlenemedi.' });
@@ -214,6 +313,13 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (/^ch-auto-\d+-\d+$/.test(String(id))) {
+      return res.json({ message: 'Taslak bölüm temizlendi.' });
+    }
+    if (!/^\d+$/.test(String(id))) {
+      return res.status(400).json({ error: 'Geçersiz bölüm kimliği.' });
+    }
 
     const checkRes = await pool.query(
       `SELECT c.id, s.author_id 
