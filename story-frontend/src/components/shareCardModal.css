@@ -1,0 +1,344 @@
+.scm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(20, 12, 9, 0.68);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.scm-modal {
+  width: 100%;
+  max-width: 960px;
+  max-height: 92vh;
+  background: var(--bg-primary, #FAF6F0);
+  color: var(--text-primary, #1E1511);
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 26px;
+  box-shadow: 0 28px 70px rgba(15, 9, 6, 0.42);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-sans, "Inter", sans-serif);
+}
+
+.scm-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 26px 16px;
+  border-bottom: 1px solid var(--border-color, #E8DDD1);
+  background: #FFFFFF;
+}
+
+.scm-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #9E3E28;
+  margin-bottom: 3px;
+}
+
+.scm-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 24px;
+  font-weight: 800;
+  margin: 0;
+  color: #1E1511;
+}
+
+.scm-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: #FAF6F0;
+  color: #65544B;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.scm-close-btn:hover {
+  background: #9E3E28;
+  border-color: #9E3E28;
+  color: #FAF6F0;
+}
+
+.scm-body {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 28px;
+  padding: 24px 26px 26px;
+  overflow-y: auto;
+}
+
+/* Left Preview */
+.scm-preview-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.scm-canvas-frame {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 18px 36px rgba(30, 21, 17, 0.22);
+  background: #24100B;
+}
+
+.scm-canvas-frame.is-story {
+  aspect-ratio: 9 / 16;
+  max-width: 284px;
+}
+
+.scm-canvas-frame.is-post {
+  aspect-ratio: 4 / 5;
+  max-width: 332px;
+}
+
+.scm-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.scm-preview-loader {
+  position: absolute;
+  inset: 0;
+  background: rgba(30, 21, 17, 0.56);
+  color: #FAF6F0;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+
+.scm-preview-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #65544B);
+  text-align: center;
+}
+
+/* Right Controls */
+.scm-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scm-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scm-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #65544B;
+}
+
+.scm-char-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9C8B80;
+}
+
+.scm-segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scm-seg-btn {
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: #FFFFFF;
+  color: #65544B;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scm-seg-btn.active {
+  background: #9E3E28;
+  border-color: #9E3E28;
+  color: #FAF6F0;
+  box-shadow: 0 5px 14px rgba(158, 62, 40, 0.24);
+}
+
+.scm-themes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scm-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-color, #E8DDD1);
+  background: #FFFFFF;
+  color: #1E1511;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scm-theme-btn.active {
+  border-color: #9E3E28;
+  background: #F6E6DC;
+  color: #782B19;
+}
+
+.scm-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.scm-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.scm-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: #FFFFFF;
+  color: #65544B;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.scm-chip.active {
+  background: #1E1511;
+  border-color: #1E1511;
+  color: #FAF6F0;
+}
+
+.scm-select,
+.scm-input,
+.scm-textarea {
+  width: 100%;
+  border: 1px solid var(--border-color, #E8DDD1);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: #1E1511;
+  background: #FFFFFF;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.scm-select:focus,
+.scm-input:focus,
+.scm-textarea:focus {
+  border-color: #9E3E28;
+}
+
+.scm-textarea {
+  resize: vertical;
+  line-height: 1.48;
+}
+
+.scm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.scm-btn-primary {
+  flex: 1;
+  padding: 13px 22px;
+  border-radius: 14px;
+  border: none;
+  background: #9E3E28;
+  color: #FAF6F0;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(158, 62, 40, 0.26);
+  transition: all 0.2s ease;
+}
+
+.scm-btn-primary:hover:not(:disabled) {
+  background: #782B19;
+  transform: translateY(-1px);
+}
+
+.scm-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.scm-btn-secondary {
+  padding: 13px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: #FFFFFF;
+  color: #1E1511;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.scm-btn-secondary:hover:not(:disabled) {
+  border-color: #9E3E28;
+  color: #9E3E28;
+}
+
+@media (max-width: 820px) {
+  .scm-backdrop {
+    padding: 12px;
+  }
+  .scm-body {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 18px;
+  }
+  .scm-canvas-frame.is-story {
+    max-width: 224px;
+  }
+  .scm-canvas-frame.is-post {
+    max-width: 256px;
+  }
+}

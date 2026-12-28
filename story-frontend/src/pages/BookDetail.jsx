@@ -9,6 +9,7 @@ import {
 } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer";
+import ShareCardModal from "../components/ShareCardModal";
 import "./bookDetail.css";
 
 export default function BookDetail() {
@@ -28,6 +29,7 @@ export default function BookDetail() {
   const [followLoading, setFollowLoading] = useState(false);
 
   const [lastReadForBook, setLastReadForBook] = useState(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -153,6 +155,19 @@ export default function BookDetail() {
                 <span className="bd-stat-label">Okunma</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              className="bd-share-card-btn"
+              onClick={() => setShareModalOpen(true)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <span>Paylaşım Kartı Oluştur</span>
+            </button>
           </div>
 
           {/* Sağ: Kitap Detayları */}
@@ -289,6 +304,13 @@ export default function BookDetail() {
           </div>
         </div>
       </div>
+      <ShareCardModal
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+        initialMode="book"
+        book={book}
+        author={{ username: book.author_username, avatarUrl: null }}
+      />
       <Footer />
     </>
   );

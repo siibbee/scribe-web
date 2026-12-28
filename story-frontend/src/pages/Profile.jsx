@@ -24,6 +24,7 @@ import { getBlockedUsers, unblockUser } from "../utils/moderation";
 import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
 import AuthorAnalyticsWeb from "../components/AuthorAnalyticsWeb";
 import AuthorBoard from "../components/AuthorBoard";
+import ShareCardModal from "../components/ShareCardModal";
 import Footer from "../components/Footer";
 import "./profile.css";
 
@@ -125,6 +126,7 @@ export default function Profile() {
 
   // Toast bildirimi
   const [toast, setToast] = useState({ show: false, type: "", msg: "" });
+  const [shareCardOpen, setShareCardOpen] = useState(false);
 
   const showToast = (type, msg) => {
     setToast({ show: true, type, msg });
@@ -696,6 +698,13 @@ export default function Profile() {
                   onClick={() => handleOpenSecurityModal("email")}
                 >
                   E-posta &amp; Şifre
+                </button>
+                <button
+                  type="button"
+                  className="profile-secondary-btn"
+                  onClick={() => setShareCardOpen(true)}
+                >
+                  Paylaşım Kartı
                 </button>
                 {((user?.user?.role || user?.role) === "admin" ||
                   (user?.user?.email || user?.email || profileInfo.email || "")
@@ -1722,6 +1731,18 @@ export default function Profile() {
           {toast.msg}
         </div>
       </div>
+      <ShareCardModal
+        isOpen={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        initialMode="author"
+        books={books}
+        book={books[0] || null}
+        author={{
+          username: profileInfo.username,
+          avatarUrl: profileInfo.avatar_url || profileInfo.avatarUrl || null,
+          bio: profileInfo.bio,
+        }}
+      />
       <Footer />
     </>
   );
