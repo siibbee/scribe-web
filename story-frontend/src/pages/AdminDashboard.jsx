@@ -21,17 +21,6 @@ function formatDateTime(dateStr) {
   });
 }
 
-function formatDateOnly(dateStr) {
-  if (!dateStr) return "—";
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("tr-TR", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -39,7 +28,6 @@ export default function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [forbidden, setForbidden] = useState(false);
-  const [activeTab, setActiveTab] = useState("eserler");
   const [reportBusyId, setReportBusyId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -125,8 +113,6 @@ export default function AdminDashboard() {
 
   const metrics = data?.metrics || {};
   const series = data?.dailySeries || [];
-  const topStories = data?.topStories || [];
-  const recentUsers = data?.recentUsers || [];
   const reports = data?.reports || [];
   const pendingCount = metrics.pendingReportsCount || 0;
 
@@ -342,183 +328,82 @@ export default function AdminDashboard() {
               </div>
             </section>
 
-            {/* Detay Sekmeleri */}
-            <section className="adm-panel">
-              <div className="adm-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "eserler"}
-                  className={`adm-tab ${activeTab === "eserler" ? "active" : ""}`}
-                  onClick={() => setActiveTab("eserler")}
-                >
-                  Eserler ({topStories.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "uyeler"}
-                  className={`adm-tab ${activeTab === "uyeler" ? "active" : ""}`}
-                  onClick={() => setActiveTab("uyeler")}
-                >
-                  Son Üyeler ({recentUsers.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === "sikayetler"}
-                  className={`adm-tab ${activeTab === "sikayetler" ? "active" : ""}`}
-                  onClick={() => setActiveTab("sikayetler")}
-                >
-                  Şikayetler
-                  {pendingCount > 0 && (
-                    <span className="adm-tab-badge">{pendingCount}</span>
-                  )}
-                </button>
+            {/* Şikayetler Moderasyon Paneli */}
+            <section className="adm-panel" aria-label="Şikayetler">
+              <div className="adm-panel-head">
+                <div>
+                  <h3>
+                    Şikayetler
+                    {pendingCount > 0 && (
+                      <span className="adm-tab-badge">{pendingCount}</span>
+                    )}
+                  </h3>
+                  <p>Kullanıcılardan gelen içerik bildirimleri</p>
+                </div>
               </div>
 
-              {activeTab === "eserler" && (
-                <div className="adm-table-wrap">
-                  {topStories.length === 0 ? (
-                    <p className="adm-empty">Henüz yayınlanmış eser bulunmuyor.</p>
-                  ) : (
-                    <table className="adm-table">
-                      <thead>
-                        <tr>
-                          <th>Eser</th>
-                          <th>Yazar</th>
-                          <th>Tür</th>
-                          <th className="num">Bölüm</th>
-                          <th className="num">Okunma</th>
-                          <th className="num">Beğeni</th>
-                          <th className="num">Yorum</th>
-                          <th className="num">Kayıt</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {topStories.map((story) => (
-                          <tr
-                            key={story.id}
-                            className="adm-row-clickable"
-                            onClick={() => navigate(`/books/${story.id}`)}
-                          >
-                            <td className="adm-strong">{story.title}</td>
-                            <td>{story.author_name}</td>
-                            <td>
-                              <span className="adm-pill">
-                                {(story.category || "Genel").split("/")[0].trim()}
-                              </span>
-                            </td>
-                            <td className="num">{story.chapter_count}</td>
-                            <td className="num adm-strong">{story.reads}</td>
-                            <td className="num">{story.likes}</td>
-                            <td className="num">{story.comments}</td>
-                            <td className="num">{story.saves}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              )}
-
-              {activeTab === "uyeler" && (
-                <div className="adm-table-wrap">
-                  {recentUsers.length === 0 ? (
-                    <p className="adm-empty">Henüz üye bulunmuyor.</p>
-                  ) : (
-                    <table className="adm-table">
-                      <thead>
-                        <tr>
-                          <th>Kullanıcı</th>
-                          <th>Rol</th>
-                          <th className="num">Eser</th>
-                          <th>Katılım Tarihi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {recentUsers.map((u) => (
-                          <tr key={u.id}>
-                            <td className="adm-strong">{u.display_name}</td>
-                            <td>
-                              <span className={`adm-role-pill ${u.role === "admin" ? "is-admin" : ""}`}>
-                                {u.role === "admin" ? "Yönetici" : "Üye"}
-                              </span>
-                            </td>
-                            <td className="num">{u.book_count}</td>
-                            <td className="adm-muted">{formatDateOnly(u.created_at)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-              )}
-
-              {activeTab === "sikayetler" && (
-                <div className="adm-reports-list">
-                  {reports.length === 0 ? (
-                    <p className="adm-empty">Şu an incelenmeyi bekleyen ya da kayıtlı şikayet bulunmuyor.</p>
-                  ) : (
-                    reports.map((report) => {
-                      const st = String(report.status || "pending").toLowerCase();
-                      const isPending = st === "pending";
-                      const busy = reportBusyId === report.id;
-                      return (
-                        <div key={report.id} className="adm-report-card">
-                          <div className="adm-report-main">
-                            <div className="adm-report-top">
-                              <span className={`adm-status-pill is-${st}`}>
-                                {st === "pending"
-                                  ? "Bekliyor"
-                                  : st === "resolved"
-                                  ? "İncelendi"
-                                  : "Reddedildi"}
-                              </span>
-                              <span className="adm-pill">{report.targetType}</span>
-                              <span className="adm-muted">{formatDateTime(report.createdAt)}</span>
-                            </div>
-                            <h4 className="adm-report-title">
-                              {report.targetTitle || `Hedef #${report.targetId}`}
-                            </h4>
-                            <p className="adm-report-reason">
-                              <strong>Sebep:</strong> {report.reason}
-                            </p>
-                            {report.details && (
-                              <p className="adm-report-details">{report.details}</p>
-                            )}
+              <div className="adm-reports-list">
+                {reports.length === 0 ? (
+                  <p className="adm-empty">Şu an incelenmeyi bekleyen ya da kayıtlı şikayet bulunmuyor.</p>
+                ) : (
+                  reports.map((report) => {
+                    const st = String(report.status || "pending").toLowerCase();
+                    const isPending = st === "pending";
+                    const busy = reportBusyId === report.id;
+                    return (
+                      <div key={report.id} className="adm-report-card">
+                        <div className="adm-report-main">
+                          <div className="adm-report-top">
+                            <span className={`adm-status-pill is-${st}`}>
+                              {st === "pending"
+                                ? "Bekliyor"
+                                : st === "resolved"
+                                ? "İncelendi"
+                                : "Reddedildi"}
+                            </span>
+                            <span className="adm-pill">{report.targetType}</span>
+                            <span className="adm-muted">{formatDateTime(report.createdAt)}</span>
                           </div>
-
-                          {isPending && (
-                            <div className="adm-report-actions">
-                              <button
-                                type="button"
-                                className="adm-btn-primary adm-btn-sm"
-                                disabled={busy}
-                                onClick={() =>
-                                  handleReportStatus(report.id, "resolved", "Yönetici tarafından incelendi")
-                                }
-                              >
-                                İncelendi
-                              </button>
-                              <button
-                                type="button"
-                                className="adm-btn-secondary adm-btn-sm"
-                                disabled={busy}
-                                onClick={() =>
-                                  handleReportStatus(report.id, "dismissed", "Yönetici tarafından reddedildi")
-                                }
-                              >
-                                Reddet
-                              </button>
-                            </div>
+                          <h4 className="adm-report-title">
+                            {report.targetTitle || `Hedef #${report.targetId}`}
+                          </h4>
+                          <p className="adm-report-reason">
+                            <strong>Sebep:</strong> {report.reason}
+                          </p>
+                          {report.details && (
+                            <p className="adm-report-details">{report.details}</p>
                           )}
                         </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
+
+                        {isPending && (
+                          <div className="adm-report-actions">
+                            <button
+                              type="button"
+                              className="adm-btn-primary adm-btn-sm"
+                              disabled={busy}
+                              onClick={() =>
+                                handleReportStatus(report.id, "resolved", "Yönetici tarafından incelendi")
+                              }
+                            >
+                              İncelendi
+                            </button>
+                            <button
+                              type="button"
+                              className="adm-btn-secondary adm-btn-sm"
+                              disabled={busy}
+                              onClick={() =>
+                                handleReportStatus(report.id, "dismissed", "Yönetici tarafından reddedildi")
+                              }
+                            >
+                              Reddet
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </section>
           </>
         )}

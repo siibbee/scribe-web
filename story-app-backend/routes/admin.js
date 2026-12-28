@@ -79,8 +79,6 @@ router.get("/overview", requireAdminDb, async (req, res) => {
       readsRes,
       returningRes,
       dailySeriesRes,
-      topStoriesRes,
-      recentUsersRes,
       reportsRes,
     ] = await Promise.all([
       safeQuery(
@@ -88,11 +86,13 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         `SELECT
            (SELECT COUNT(*)::int FROM stories
             WHERE COALESCE(is_published, true) = true) AS published_stories,
-           (SELECT COUNT(*)::int FROM chapters) AS total_chapters,
+           (SELECT COUNT(DISTINCT c.id)::int FROM chapters c
+            JOIN stories s ON (c.story_id = s.id OR c.book_id = s.id)
+            WHERE COALESCE(s.is_published, true) = true) AS total_chapters,
            (SELECT COUNT(*)::int FROM users) AS total_users,
-           (SELECT COUNT(DISTINCT author_id)::int FROM stories
-            WHERE COALESCE(is_published, true) = true
-              AND author_id IS NOT NULL) AS total_authors,
+           (SELECT COUNT(DISTINCT u.id)::int FROM users u
+            JOIN stories s ON u.id = s.author_id
+            WHERE COALESCE(s.is_published, true) = true) AS total_authors,
            (SELECT COUNT(*)::int FROM users
             WHERE (created_at AT TIME ZONE 'Europe/Istanbul')::date
                 = (NOW() AT TIME ZONE 'Europe/Istanbul')::date) AS new_users_today,
@@ -121,19 +121,26 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         "weekly_authors",
         `SELECT COUNT(DISTINCT author_id)::int AS weekly_active_authors
          FROM (
-           SELECT author_id FROM stories
-           WHERE author_id IS NOT NULL
-             AND (created_at >= NOW() - INTERVAL '7 days' OR updated_at >= NOW() - INTERVAL '7 days')
+           SELECT s.author_id FROM stories s
+           JOIN users u ON u.id = s.author_id
+           WHERE COALESCE(s.is_published, true) = true
+             AND (s.created_at >= NOW() - INTERVAL '7 days' OR s.updated_at >= NOW() - INTERVAL '7 days')
            UNION
            SELECT s.author_id FROM chapters c
            JOIN stories s ON s.id = c.story_id
-           WHERE s.author_id IS NOT NULL
+           JOIN users u ON u.id = s.author_id
+           WHERE COALESCE(s.is_published, true) = true
              AND (c.created_at >= NOW() - INTERVAL '7 days' OR c.updated_at >= NOW() - INTERVAL '7 days')
            UNION
            SELECT board_owner_id::int AS author_id FROM author_board_posts
            WHERE board_owner_id IS NOT NULL
              AND author_id = board_owner_id
              AND created_at >= NOW() - INTERVAL '7 days'
+             AND EXISTS (
+               SELECT 1 FROM stories s
+               WHERE s.author_id = author_board_posts.board_owner_id::int
+                 AND COALESCE(s.is_published, true) = true
+             )
          ) active_a`
       ),
       safeQuery(
@@ -197,39 +204,6 @@ router.get("/overview", requireAdminDb, async (req, res) => {
          ORDER BY d.day ASC`
       ),
       safeQuery(
-        "top_stories",
-        `SELECT
-           s.id,
-           s.title,
-           COALESCE(NULLIF(u.author_name, ''), NULLIF(u.username, ''), NULLIF(s.author_name, ''), 'Scribe Yazarı') AS author_name,
-           COALESCE(NULLIF(s.category, ''), NULLIF(s.genre, ''), 'Genel') AS category,
-           (SELECT COUNT(*)::int FROM chapters c WHERE c.story_id = s.id OR c.book_id = s.id) AS chapter_count,
-           GREATEST(COALESCE(s.read_count, 0), COALESCE(s.reads_count, 0))::int AS reads,
-           (SELECT COUNT(*)::int FROM likes l WHERE l.story_id = s.id) AS likes,
-           (SELECT COUNT(*)::int FROM comments cm WHERE cm.story_id = s.id) AS comments,
-           (SELECT COUNT(*)::int FROM saved_books sb WHERE sb.story_id = s.id) AS saves,
-           s.created_at
-         FROM stories s
-         LEFT JOIN users u ON s.author_id = u.id
-         WHERE COALESCE(s.is_published, true) = true
-         ORDER BY reads DESC, chapter_count DESC, s.id DESC
-         LIMIT 10`
-      ),
-      safeQuery(
-        "recent_users",
-        `SELECT
-           u.id,
-           COALESCE(NULLIF(u.author_name, ''), NULLIF(u.username, ''), NULLIF(u.name, ''), 'Okur') AS display_name,
-           COALESCE(u.role, 'user') AS role,
-           (SELECT COUNT(*)::int FROM stories s
-            WHERE s.author_id = u.id
-              AND COALESCE(s.is_published, true) = true) AS book_count,
-           u.created_at
-         FROM users u
-         ORDER BY u.created_at DESC NULLS LAST, u.id DESC
-         LIMIT 15`
-      ),
-      safeQuery(
         "reports",
         `SELECT
            id,
@@ -279,8 +253,8 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         pendingReportsCount,
       },
       dailySeries: dailySeriesRes.rows || [],
-      topStories: topStoriesRes.rows || [],
-      recentUsers: recentUsersRes.rows || [],
+      topStories: [],
+      recentUsers: [],
       reports,
     });
   } catch (err) {
