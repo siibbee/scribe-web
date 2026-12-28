@@ -178,6 +178,18 @@
   transform: translateY(-2px);
 }
 
+.profile-admin-btn {
+  background: #1E1511;
+  color: #FAF6F0;
+  border-color: #1E1511;
+}
+
+.profile-admin-btn:hover {
+  background: #3A2A22;
+  border-color: #3A2A22;
+  color: #FAF6F0;
+}
+
 /* ── Tabs ── */
 .profile-tabs-wrap {
   border-bottom: 1px solid var(--border-color);

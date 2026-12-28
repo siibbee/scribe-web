@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const pool = require('../db');
 
 // Zorunlu Giriş Middleware'i
 function requireAuth(req, res, next) {
@@ -35,7 +36,7 @@ function optionalAuth(req, res, next) {
 }
 
 // Yalnızca Admin (Yönetici) Yetkisi Kontrolü
-function requireAdmin(req, res, next) {
+async function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Yetkilendirme gerekli. Lütfen giriş yapın.' });
@@ -46,19 +47,29 @@ function requireAdmin(req, res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET || 'storyflow_super_secret_jwt_key_2025');
     req.user = decoded;
 
+    // Güncel rol ve e-postayı veritabanından doğrula
+    const userRes = await pool.query('SELECT id, email, role FROM users WHERE id = $1 LIMIT 1', [decoded.id]);
+    const dbUser = userRes.rows[0];
+    if (!dbUser) {
+      return res.status(403).json({ error: 'Bu alana erişim yetkiniz bulunmamaktadır.' });
+    }
+
     // Admin e-postaları veya role kontrolü
-    const adminEmails = (process.env.ADMIN_EMAILS || 'admin@storyflow.com,sibel@storyflow.com,elif@storyflow.com')
+    const adminEmails = (process.env.ADMIN_EMAILS || 'sibelcetin0033@gmail.com')
       .toLowerCase()
       .split(',')
-      .map((s) => s.trim());
+      .map((s) => s.trim())
+      .filter(Boolean);
 
-    const isEmailAdmin = req.user.email && adminEmails.includes(req.user.email.toLowerCase());
-    const isRoleAdmin = req.user.role === 'admin';
+    const effectiveEmail = (dbUser.email || req.user.email || '').toLowerCase().trim();
+    const isEmailAdmin = effectiveEmail && adminEmails.includes(effectiveEmail);
+    const isRoleAdmin = String(dbUser.role || '').toLowerCase() === 'admin';
 
     if (!isEmailAdmin && !isRoleAdmin) {
       return res.status(403).json({ error: 'Bu alana erişim yetkiniz bulunmamaktadır.' });
     }
 
+    req.user = { ...decoded, email: dbUser.email, role: dbUser.role };
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Geçersiz veya süresi dolmuş oturum.' });

@@ -9,6 +9,7 @@ import uploadRoutes  from "./routes/upload.js";
 import chapterRoutes from "./routes/chapters.js";
 import commentRoutes from "./routes/comments.js";
 import userRoutes    from "./routes/users.js";
+import adminRoutes   from "./routes/admin.js";
 import mobileRouter  from "./mobile/index.js";
 import errorHandler  from "./middleware/errorHandler.js";
 
@@ -52,6 +53,7 @@ app.use("/api/upload",   uploadRoutes);
 app.use("/api/chapters", chapterRoutes);
 app.use("/api/comments", commentRoutes);
 app.use("/api/users",    userRoutes);
+app.use("/api/admin",    adminRoutes);
 app.use("/api/mobile",   mobileRouter);
 
 // Tüm route'lardan sonra Error Handler eklenmeli

@@ -697,6 +697,18 @@ export default function Profile() {
                 >
                   E-posta &amp; Şifre
                 </button>
+                {((user?.user?.role || user?.role) === "admin" ||
+                  (user?.user?.email || user?.email || profileInfo.email || "")
+                    .toLowerCase()
+                    .trim() === "sibelcetin0033@gmail.com") && (
+                  <button
+                    type="button"
+                    className="profile-secondary-btn profile-admin-btn"
+                    onClick={() => navigate("/admin")}
+                  >
+                    Yönetici Paneli
+                  </button>
+                )}
                 <button
                   type="button"
                   className="profile-new-book-btn"

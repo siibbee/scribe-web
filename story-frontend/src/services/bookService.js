@@ -161,3 +161,9 @@ const MOBILE_AUTH_API = `${BACKEND_URL}/api/mobile/auth`;
 
 export const changeMyEmail    = (data) => axios.put(`${MOBILE_AUTH_API}/change-email`, data);
 export const changeMyPassword = (data) => axios.put(`${MOBILE_AUTH_API}/change-password`, data);
+
+// ── Admin Dashboard (Yalnızca yönetici hesabı) ──
+const ADMIN_API = `${BACKEND_URL}/api/admin`;
+
+export const getAdminOverview  = ()         => axios.get(`${ADMIN_API}/overview`);
+export const updateAdminReport = (id, data) => axios.put(`${ADMIN_API}/reports/${id}`, data);
