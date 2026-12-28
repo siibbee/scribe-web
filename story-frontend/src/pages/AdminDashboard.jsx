@@ -431,7 +431,6 @@ export default function AdminDashboard() {
                       <thead>
                         <tr>
                           <th>Kullanıcı</th>
-                          <th>E-posta</th>
                           <th>Rol</th>
                           <th className="num">Eser</th>
                           <th>Katılım Tarihi</th>
@@ -441,7 +440,6 @@ export default function AdminDashboard() {
                         {recentUsers.map((u) => (
                           <tr key={u.id}>
                             <td className="adm-strong">{u.display_name}</td>
-                            <td className="adm-muted">{u.email}</td>
                             <td>
                               <span className={`adm-role-pill ${u.role === "admin" ? "is-admin" : ""}`}>
                                 {u.role === "admin" ? "Yönetici" : "Üye"}
@@ -488,9 +486,6 @@ export default function AdminDashboard() {
                             </p>
                             {report.details && (
                               <p className="adm-report-details">{report.details}</p>
-                            )}
-                            {report.reporterEmail && (
-                              <p className="adm-muted">Bildiren: {report.reporterEmail}</p>
                             )}
                           </div>
 

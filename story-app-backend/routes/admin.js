@@ -223,7 +223,6 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         `SELECT
            u.id,
            COALESCE(NULLIF(u.author_name, ''), NULLIF(u.username, ''), NULLIF(u.name, ''), 'Okur') AS display_name,
-           u.email,
            COALESCE(u.role, 'user') AS role,
            (SELECT COUNT(*)::int FROM stories s
             WHERE s.author_id = u.id
@@ -239,7 +238,6 @@ router.get("/overview", requireAdminDb, async (req, res) => {
         `SELECT
            id,
            reporter_id AS "reporterId",
-           reporter_email AS "reporterEmail",
            target_type AS "targetType",
            target_id AS "targetId",
            target_title AS "targetTitle",
@@ -319,7 +317,6 @@ router.put("/reports/:id", requireAdminDb, async (req, res) => {
        RETURNING
          id,
          reporter_id AS "reporterId",
-         reporter_email AS "reporterEmail",
          target_type AS "targetType",
          target_id AS "targetId",
          target_title AS "targetTitle",
