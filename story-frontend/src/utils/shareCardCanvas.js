@@ -107,6 +107,8 @@ export const SHARE_CARD_THEMES = {
     pillInk: "#782B19",
     glowA: "rgba(242, 198, 160, 0.18)",
     glowB: "rgba(200, 100, 62, 0.22)",
+    isLight: false,
+    cinematicScrim: ["rgba(74, 26, 16, 0.60)", "rgba(116, 40, 24, 0.72)", "rgba(32, 13, 9, 0.88)"],
   },
   cream: {
     id: "cream",
@@ -125,6 +127,8 @@ export const SHARE_CARD_THEMES = {
     pillInk: "#FAF6F0",
     glowA: "rgba(158, 62, 40, 0.08)",
     glowB: "rgba(218, 178, 134, 0.22)",
+    isLight: true,
+    cinematicScrim: ["rgba(252, 249, 243, 0.78)", "rgba(246, 238, 226, 0.82)", "rgba(235, 220, 200, 0.90)"],
   },
   midnight: {
     id: "midnight",
@@ -143,6 +147,8 @@ export const SHARE_CARD_THEMES = {
     pillInk: "#0F172A",
     glowA: "rgba(244, 200, 122, 0.12)",
     glowB: "rgba(96, 130, 210, 0.16)",
+    isLight: false,
+    cinematicScrim: ["rgba(15, 23, 42, 0.64)", "rgba(26, 40, 74, 0.74)", "rgba(9, 14, 28, 0.90)"],
   },
   emerald: {
     id: "emerald",
@@ -161,6 +167,8 @@ export const SHARE_CARD_THEMES = {
     pillInk: "#0E2720",
     glowA: "rgba(232, 207, 160, 0.14)",
     glowB: "rgba(44, 122, 98, 0.22)",
+    isLight: false,
+    cinematicScrim: ["rgba(14, 39, 32, 0.62)", "rgba(24, 68, 55, 0.74)", "rgba(8, 22, 18, 0.90)"],
   },
   plum: {
     id: "plum",
@@ -179,6 +187,8 @@ export const SHARE_CARD_THEMES = {
     pillInk: "#3A1326",
     glowA: "rgba(245, 198, 211, 0.16)",
     glowB: "rgba(164, 68, 106, 0.22)",
+    isLight: false,
+    cinematicScrim: ["rgba(58, 19, 38, 0.60)", "rgba(104, 41, 66, 0.72)", "rgba(28, 8, 18, 0.88)"],
   },
   pastel: {
     id: "pastel",
@@ -199,6 +209,8 @@ export const SHARE_CARD_THEMES = {
     glowA: "rgba(204, 224, 255, 0.72)",
     glowB: "rgba(255, 214, 206, 0.62)",
     isNotebook: true,
+    isLight: true,
+    cinematicScrim: ["rgba(252, 251, 247, 0.80)", "rgba(234, 242, 255, 0.82)", "rgba(255, 238, 232, 0.90)"],
   },
 };
 
@@ -353,16 +365,7 @@ function getEffectiveTheme(theme, cinematic) {
   if (!cinematic) return theme;
   return {
     ...theme,
-    ink: "#FAF6F0",
-    inkMuted: "rgba(250, 246, 240, 0.80)",
-    accent: theme.isNotebook ? "#FFE47A" : theme.id === "cream" ? "#F2C6A0" : theme.accent,
-    accentSoft: "rgba(255, 255, 255, 0.14)",
-    border: "rgba(255, 255, 255, 0.24)",
-    cardBg: "rgba(15, 11, 10, 0.56)",
-    markBg: "#FAF6F0",
-    markInk: "#1E1511",
-    pillBg: "rgba(250, 246, 240, 0.94)",
-    pillInk: "#1E1511",
+    cardBg: theme.isLight ? "rgba(255, 255, 255, 0.84)" : theme.cardBg,
   };
 }
 
@@ -422,16 +425,40 @@ function drawBookCover3D(ctx, img, x, y, w, h, theme, fontPack) {
 function drawBackgroundAndFrame(ctx, W, H, theme, coverForCinematic = null) {
   if (coverForCinematic) {
     ctx.save();
-    ctx.filter = "blur(32px)";
+    ctx.filter = "blur(28px)";
     drawImageCoverFit(ctx, coverForCinematic, -80, -80, W + 160, H + 160);
     ctx.restore();
 
+    const stops = theme.cinematicScrim || [
+      "rgba(12, 9, 10, 0.62)",
+      "rgba(16, 11, 10, 0.72)",
+      "rgba(10, 8, 8, 0.88)",
+    ];
     const scrim = ctx.createLinearGradient(0, 0, 0, H);
-    scrim.addColorStop(0, "rgba(12, 9, 10, 0.62)");
-    scrim.addColorStop(0.5, "rgba(16, 11, 10, 0.72)");
-    scrim.addColorStop(1, "rgba(10, 8, 8, 0.88)");
+    scrim.addColorStop(0, stops[0]);
+    scrim.addColorStop(0.5, stops[1]);
+    scrim.addColorStop(1, stops[2]);
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, W, H);
+
+    if (theme.isNotebook) {
+      ctx.save();
+      ctx.fillStyle = "rgba(204, 224, 255, 0.42)";
+      ctx.beginPath();
+      ctx.arc(W - 60, 40, 220, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255, 214, 206, 0.38)";
+      ctx.beginPath();
+      ctx.arc(40, H - 60, 200, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(231, 221, 255, 0.40)";
+      ctx.beginPath();
+      ctx.arc(W - 10, H - 310, 140, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   } else {
     const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, theme.bgStops[0]);
