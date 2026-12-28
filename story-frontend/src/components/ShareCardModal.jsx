@@ -7,7 +7,9 @@ import {
   BOOK_LAYOUT_PRESETS,
   QUOTE_SCALE_PRESETS,
   BOOK_BADGE_PRESETS,
+  BOOK_HOOK_PRESETS,
   AUTHOR_MOTTO_PRESETS,
+  extractShortHook,
   ensureShareCardFontsLoaded,
   renderShareCardToCanvas,
 } from "../utils/shareCardCanvas";
@@ -32,12 +34,13 @@ export default function ShareCardModal({
   const [mode, setMode] = useState(resolvedInitialMode);
   const [selectedBookId, setSelectedBookId] = useState(allBooks[0]?.id ?? "");
   const [format, setFormat] = useState("story");
-  const [bookLayout, setBookLayout] = useState("classic");
+  const [bookLayout, setBookLayout] = useState("cinematic");
   const [themeId, setThemeId] = useState("terracotta");
   const [fontId, setFontId] = useState("classic");
   const [quoteScale, setQuoteScale] = useState("md");
   const [showChapterCount, setShowChapterCount] = useState(true);
   const [badgeId, setBadgeId] = useState("live");
+  const [hookText, setHookText] = useState(BOOK_HOOK_PRESETS[0].text);
   const [quoteText, setQuoteText] = useState("");
   const [authorMotto, setAuthorMotto] = useState(AUTHOR_MOTTO_PRESETS[0]);
   const [socialHandle, setSocialHandle] = useState("");
@@ -60,7 +63,7 @@ export default function ShareCardModal({
     const first = book || books?.[0] || null;
     if (first) {
       setSelectedBookId(first.id);
-      setQuoteText((first.description || "").trim().slice(0, 220));
+      setQuoteText(extractShortHook(first.description || "", 118));
     } else {
       setQuoteText("");
     }
@@ -109,6 +112,7 @@ export default function ShareCardModal({
       books: allBooks,
       author,
       quoteText,
+      hookText,
       badgeText: badgePreset ? badgePreset.text : "",
       authorMotto,
     }).finally(() => {
@@ -129,6 +133,7 @@ export default function ShareCardModal({
     showChapterCount,
     socialHandle,
     badgeId,
+    hookText,
     quoteText,
     authorMotto,
     activeBook?.id,
@@ -143,7 +148,7 @@ export default function ShareCardModal({
     setSelectedBookId(newId);
     const chosen = allBooks.find((b) => String(b.id) === String(newId));
     if (chosen) {
-      setQuoteText((chosen.description || "").trim().slice(0, 220));
+      setQuoteText(extractShortHook(chosen.description || "", 118));
     }
   };
 
@@ -397,19 +402,49 @@ export default function ShareCardModal({
 
                   <div className="scm-field">
                     <div className="scm-label-row">
-                      <label className="scm-label" htmlFor="scm-quote-input">
-                        Alıntı veya Kısa Konu
+                      <label className="scm-label" htmlFor="scm-hook-input">
+                        Dikkat Çeken Başlık (Üst Cümle)
                       </label>
-                      <span className="scm-char-count">{quoteText.length}/220</span>
+                      <span className="scm-char-count">{hookText.length}/54</span>
+                    </div>
+                    <input
+                      id="scm-hook-input"
+                      type="text"
+                      className="scm-input"
+                      maxLength={54}
+                      value={hookText}
+                      onChange={(e) => setHookText(e.target.value)}
+                      placeholder="Bir gecede bitireceğin o hikâye."
+                    />
+                    <div className="scm-chips">
+                      {BOOK_HOOK_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          className={`scm-chip ${hookText === preset.text ? "active" : ""}`}
+                          onClick={() => setHookText(preset.text)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="scm-field">
+                    <div className="scm-label-row">
+                      <label className="scm-label" htmlFor="scm-quote-input">
+                        Kısa Alıntı (Büyük &amp; Vurucu)
+                      </label>
+                      <span className="scm-char-count">{quoteText.length}/180</span>
                     </div>
                     <textarea
                       id="scm-quote-input"
                       className="scm-textarea"
-                      rows={3}
-                      maxLength={220}
+                      rows={2}
+                      maxLength={180}
                       value={quoteText}
                       onChange={(e) => setQuoteText(e.target.value)}
-                      placeholder="Kitabından çarpıcı bir alıntı ya da kısa tanıtım yazabilirsin..."
+                      placeholder="Kitabından 1-2 çarpıcı cümle yazabilirsin..."
                     />
                   </div>
                 </>

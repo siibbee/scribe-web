@@ -215,6 +215,41 @@ export const AUTHOR_MOTTO_PRESETS = [
   "Yeni dünyalarda buluşalım.",
 ];
 
+export const BOOK_HOOK_PRESETS = [
+  { id: "tonight", label: "Bir gecede bitir", text: "Bir gecede bitireceğin o hikâye." },
+  { id: "unforgettable", label: "Akılda kalıcı", text: "Bu satırlar aklından çıkmayacak." },
+  { id: "new_ch", label: "Yeni bölüm", text: "Yeni bölüm geldi, hazır mısın?" },
+  { id: "discover", label: "Keşif", text: "Henüz keşfedilmemiş bir kalem." },
+  { id: "none", label: "Başlıksız", text: "" },
+];
+
+export function extractShortHook(text, maxLen = 118) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  if (clean.length <= maxLen) return clean;
+
+  // Split into sentences preserving punctuation
+  const sentences = clean.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g) || [clean];
+  let result = "";
+  for (const rawS of sentences) {
+    const s = rawS.trim();
+    if (!s) continue;
+    const candidate = result ? `${result} ${s}` : s;
+    if (candidate.length <= maxLen) {
+      result = candidate;
+    } else if (!result) {
+      // First sentence alone is longer than maxLen: trim cleanly at a word boundary
+      let trimmed = s.slice(0, maxLen).trim();
+      const lastSpace = trimmed.lastIndexOf(" ");
+      if (lastSpace > maxLen * 0.55) trimmed = trimmed.slice(0, lastSpace).trim();
+      return `${trimmed.replace(/[,;:\s]+$/, "")}…`;
+    } else {
+      break;
+    }
+  }
+  return result;
+}
+
 export function ensureShareCardFontsLoaded() {
   if (typeof document === "undefined") return;
   if (document.getElementById("scribe-share-card-fonts")) return;
@@ -502,37 +537,76 @@ function drawTopBar(ctx, W, topY, theme, fontPack, labelText, pillText) {
   }
 }
 
-function drawFooter(ctx, W, H, theme, fontPack, isStory, socialHandle = "") {
+function wrapRawLines(ctx, text, maxWidth) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const words = clean.split(" ");
+  const lines = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
+function fitTitleLines(ctx, text, maxWidth, startSize, minSize, weight, family, maxLines = 2) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return { fontSize: startSize, lines: [] };
+
+  for (let size = startSize; size >= minSize; size -= 3) {
+    ctx.font = `${weight} ${size}px ${family}`;
+    const lines = wrapRawLines(ctx, clean, maxWidth);
+    const widest = Math.max(0, ...lines.map((l) => ctx.measureText(l).width));
+    if (lines.length <= maxLines && widest <= maxWidth) {
+      return { fontSize: size, lines };
+    }
+  }
+
+  ctx.font = `${weight} ${minSize}px ${family}`;
+  const fallbackLines = wrapRawLines(ctx, clean, maxWidth);
+  return {
+    fontSize: minSize,
+    lines: fallbackLines.slice(0, maxLines + 1),
+  };
+}
+
+function drawProminentFooter(ctx, W, H, theme, fontPack, isStory, ctaLabel, socialHandle = "") {
   const padX = 86;
-  const lineY = isStory ? H - 178 : H - 150;
+  const pillW = W - padX * 2;
+  const pillH = isStory ? 76 : 62;
+  const pillY = isStory ? H - 196 : H - 156;
 
-  ctx.strokeStyle = theme.border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padX, lineY);
-  ctx.lineTo(W - padX, lineY);
-  ctx.stroke();
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.24)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 10;
+  drawRoundedRect(ctx, padX, pillY, pillW, pillH, 999);
+  ctx.fillStyle = theme.pillBg;
+  ctx.fill();
+  ctx.restore();
 
-  const textY = lineY + 46;
-  ctx.textAlign = "left";
+  ctx.fillStyle = theme.pillInk;
+  ctx.font = `800 ${isStory ? 28 : 24}px ${fontPack.uiFamily}`;
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = theme.ink;
-  ctx.font = `800 28px ${fontPack.titleFamily}`;
-  ctx.fillText("scribetr.com", padX, textY - 2);
-
-  ctx.fillStyle = theme.inkMuted;
-  ctx.font = `600 19px ${fontPack.uiFamily}`;
-  ctx.fillText("Ücretsiz · Reklamsız · VPN'siz", padX, textY + 30);
+  ctx.fillText(ctaLabel, W / 2, pillY + pillH / 2 + 1);
 
   const cleanHandle = String(socialHandle || "").trim();
-  ctx.textAlign = "right";
-  ctx.fillStyle = theme.accent;
-  ctx.font = `800 20px ${fontPack.uiFamily}`;
-  ctx.fillText(cleanHandle || "Google Play", W - padX, textY - 2);
+  const metaParts = ["Google Play: Scribe Stories", "Reklamsız & VPN'siz"];
+  if (cleanHandle) metaParts.push(cleanHandle);
 
   ctx.fillStyle = theme.inkMuted;
-  ctx.font = `600 19px ${fontPack.uiFamily}`;
-  ctx.fillText(cleanHandle ? "Scribe Stories · Google Play" : "Scribe Stories", W - padX, textY + 30);
+  ctx.font = `700 ${isStory ? 19 : 17}px ${fontPack.uiFamily}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(metaParts.join(" · "), W / 2, pillY + pillH + (isStory ? 38 : 30));
 }
 
 function normalizeHandle(raw) {
@@ -556,6 +630,7 @@ export async function renderShareCardToCanvas(canvas, options) {
     books = [],
     author = {},
     quoteText = "",
+    hookText = "",
     badgeText = "SCRIBE'DA YAYINDA",
     authorMotto = "Kelimelerimle dünyalar kuruyorum.",
   } = options;
@@ -605,37 +680,51 @@ export async function renderShareCardToCanvas(canvas, options) {
     const titleStr = (activeBook.title || "Scribe Hikâyesi").trim();
     const effectiveQuote =
       quoteText.trim() ||
-      (activeBook.description || "").trim() ||
+      extractShortHook(activeBook.description || "", 118) ||
       "Scribe’da seni bekleyen bu yeni hikâyenin ilk bölümünü hemen keşfet.";
+    const cleanHook = String(hookText || "").trim();
+    const ctaBottomReserved = isStory ? 236 : 190;
 
     // LAYOUT: ALINTI ODAKLI (QUOTE FOCUS)
     if (bookLayout === "quote_focus") {
       const padX = 96;
-      const topContentY = isStory ? 250 : 206;
+      let topContentY = isStory ? 210 : 178;
+
+      if (cleanHook) {
+        ctx.fillStyle = theme.accent;
+        ctx.font = `italic 600 ${isStory ? 30 : 25}px ${fontPack.titleFamily}`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        const hookLines = wrapLines(ctx, cleanHook, W - padX * 2, 1);
+        if (hookLines[0]) {
+          ctx.fillText(hookLines[0], padX, topContentY);
+          topContentY += isStory ? 54 : 44;
+        }
+      }
 
       // Decorative oversized quote glyph
       ctx.save();
       ctx.fillStyle = theme.accent;
       ctx.globalAlpha = 0.24;
-      ctx.font = `800 ${isStory ? 220 : 170}px ${fontPack.titleFamily}`;
+      ctx.font = `800 ${isStory ? 210 : 160}px ${fontPack.titleFamily}`;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
-      ctx.fillText("“", padX - 10, topContentY - 34);
+      ctx.fillText("“", padX - 10, topContentY - 30);
       ctx.restore();
 
-      const baseQSize = (isStory ? 54 : 44) + fontPack.quoteSizeBonus;
+      const baseQSize = (isStory ? 58 : 46) + fontPack.quoteSizeBonus;
       const qSize = Math.round(baseQSize * scaleObj.factor);
-      const qLineH = Math.round(qSize * 1.38);
+      const qLineH = Math.round(qSize * 1.36);
       const qPrefix = fontPack.quoteItalic ? "italic " : "";
       ctx.font = `${qPrefix}${fontPack.quoteWeight} ${qSize}px ${fontPack.quoteFamily}`;
-      const maxQLines = isStory ? 7 : 5;
+      const maxQLines = isStory ? 6 : 4;
       const quoteLines = wrapLines(ctx, effectiveQuote, W - padX * 2, maxQLines);
 
       const quoteBlockH = quoteLines.length * qLineH;
-      const bottomCardH = isStory ? 286 : 244;
-      const bottomCardY = (isStory ? H - 228 : H - 196) - bottomCardH;
-      const availableTop = bottomCardY - topContentY - 40;
-      const quoteStartY = topContentY + Math.max(40, (availableTop - quoteBlockH) / 2);
+      const bottomCardH = isStory ? 296 : 248;
+      const bottomCardY = H - ctaBottomReserved - bottomCardH;
+      const availableTop = bottomCardY - topContentY - 36;
+      const quoteStartY = topContentY + Math.max(46, (availableTop - quoteBlockH) / 2);
 
       ctx.fillStyle = theme.ink;
       ctx.textAlign = "left";
@@ -645,7 +734,7 @@ export async function renderShareCardToCanvas(canvas, options) {
       });
 
       // Thin accent line under quote
-      const divY = Math.min(bottomCardY - 48, quoteStartY + quoteBlockH + 34);
+      const divY = Math.min(bottomCardY - 40, quoteStartY + quoteBlockH + 30);
       ctx.strokeStyle = theme.accent;
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -661,14 +750,14 @@ export async function renderShareCardToCanvas(canvas, options) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      const miniW = isStory ? 148 : 124;
+      const miniW = isStory ? 156 : 128;
       const miniH = Math.round(miniW * 1.5);
-      const miniX = padX + 34;
+      const miniX = padX + 32;
       const miniY = bottomCardY + (bottomCardH - miniH) / 2;
       drawBookCover3D(ctx, coverImg, miniX, miniY, miniW, miniH, theme, fontPack);
 
-      const textX = miniX + miniW + 38;
-      const textMaxW = W - padX - 36 - textX;
+      const textX = miniX + miniW + 36;
+      const textMaxW = W - padX - 34 - textX;
       let ty = miniY + 8;
 
       const metaBits = [];
@@ -680,35 +769,69 @@ export async function renderShareCardToCanvas(canvas, options) {
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         ctx.fillText(metaBits.join(" · "), textX, ty);
-        ty += 34;
+        ty += 32;
       }
 
+      const fittedMiniTitle = fitTitleLines(
+        ctx,
+        titleStr,
+        textMaxW,
+        isStory ? 44 : 36,
+        24,
+        fontPack.titleWeight,
+        fontPack.titleFamily,
+        2
+      );
       ctx.fillStyle = theme.ink;
-      const tSize = isStory ? 42 : 36;
-      ctx.font = `${fontPack.titleWeight} ${tSize}px ${fontPack.titleFamily}`;
-      const tLines = wrapLines(ctx, titleStr, textMaxW, 2);
-      const tLineH = Math.round(tSize * 1.15);
-      tLines.forEach((line, i) => {
+      ctx.font = `${fontPack.titleWeight} ${fittedMiniTitle.fontSize}px ${fontPack.titleFamily}`;
+      const tLineH = Math.round(fittedMiniTitle.fontSize * 1.16);
+      fittedMiniTitle.lines.forEach((line, i) => {
         ctx.fillText(line, textX, ty + i * tLineH);
       });
-      ty += tLines.length * tLineH + 12;
+      ty += fittedMiniTitle.lines.length * tLineH + 12;
 
       ctx.fillStyle = theme.inkMuted;
-      ctx.font = `700 ${isStory ? 24 : 21}px ${fontPack.uiFamily}`;
+      ctx.font = `700 ${isStory ? 24 : 20}px ${fontPack.uiFamily}`;
       ctx.fillText(`— ${authorLabel}`, textX, ty);
 
-      drawFooter(ctx, W, H, theme, fontPack, isStory, formattedHandle);
+      drawProminentFooter(
+        ctx,
+        W,
+        H,
+        theme,
+        fontPack,
+        isStory,
+        "Scribe'da Ücretsiz Oku · scribetr.com",
+        formattedHandle
+      );
       return;
     }
 
     // LAYOUT: CLASSIC (VITRIN) OR CINEMATIC
-    const coverW = isStory ? 440 : 326;
+    let topCursorY = isStory ? 186 : 162;
+
+    if (cleanHook) {
+      ctx.fillStyle = theme.accent;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const hookSize = isStory ? 35 : 27;
+      ctx.font = `italic 600 ${hookSize}px ${fontPack.titleFamily}`;
+      const hookLines = wrapLines(ctx, cleanHook, W - 180, 1);
+      if (hookLines[0]) {
+        ctx.fillText(hookLines[0], W / 2, topCursorY);
+        topCursorY += isStory ? 64 : 46;
+      }
+    } else {
+      topCursorY += isStory ? 24 : 16;
+    }
+
+    const coverW = isStory ? (cleanHook ? 496 : 520) : (cleanHook ? 336 : 360);
     const coverH = Math.round(coverW * 1.5);
     const coverX = (W - coverW) / 2;
-    const coverY = isStory ? 214 : 184;
+    const coverY = topCursorY;
     drawBookCover3D(ctx, coverImg, coverX, coverY, coverW, coverH, theme, fontPack);
 
-    let cursorY = coverY + coverH + (isStory ? 62 : 44);
+    let cursorY = coverY + coverH + (isStory ? 44 : 28);
 
     // Genre + optional chapter count pill
     const pillParts = [];
@@ -716,9 +839,9 @@ export async function renderShareCardToCanvas(canvas, options) {
     if (showChapterCount && chCount > 0) pillParts.push(`${chCount} BÖLÜM`);
     if (pillParts.length > 0) {
       const pillLabel = pillParts.join(" · ");
-      ctx.font = `800 18px ${fontPack.uiFamily}`;
-      const gw = ctx.measureText(pillLabel).width + 42;
-      const gh = 42;
+      ctx.font = `800 17px ${fontPack.uiFamily}`;
+      const gw = ctx.measureText(pillLabel).width + 40;
+      const gh = 38;
       drawRoundedRect(ctx, (W - gw) / 2, cursorY, gw, gh, 999);
       ctx.fillStyle = theme.accentSoft;
       ctx.fill();
@@ -730,45 +853,52 @@ export async function renderShareCardToCanvas(canvas, options) {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(pillLabel, W / 2, cursorY + gh / 2 + 1);
-      cursorY += gh + (isStory ? 30 : 22);
+      cursorY += gh + (isStory ? 22 : 16);
     }
 
-    // Book title
+    // Auto-fitting book title (ZERO ellipsis truncation!)
+    const fittedTitle = fitTitleLines(
+      ctx,
+      titleStr,
+      W - 180,
+      isStory ? 62 : 48,
+      30,
+      fontPack.titleWeight,
+      fontPack.titleFamily,
+      2
+    );
     ctx.fillStyle = theme.ink;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
-    const titleFontSize = isStory ? 62 : 50;
-    ctx.font = `${fontPack.titleWeight} ${titleFontSize}px ${fontPack.titleFamily}`;
-    const titleLines = wrapLines(ctx, titleStr, W - 180, 2);
-    const titleLineH = Math.round(titleFontSize * 1.14);
-    titleLines.forEach((line, i) => {
+    ctx.font = `${fontPack.titleWeight} ${fittedTitle.fontSize}px ${fontPack.titleFamily}`;
+    const titleLineH = Math.round(fittedTitle.fontSize * 1.14);
+    fittedTitle.lines.forEach((line, i) => {
       ctx.fillText(line, W / 2, cursorY + i * titleLineH);
     });
-    cursorY += titleLines.length * titleLineH + (isStory ? 16 : 10);
+    cursorY += fittedTitle.lines.length * titleLineH + (isStory ? 12 : 8);
 
     // Author
     ctx.fillStyle = theme.accent;
-    ctx.font = `700 ${isStory ? 28 : 24}px ${fontPack.uiFamily}`;
+    ctx.font = `700 ${isStory ? 27 : 22}px ${fontPack.uiFamily}`;
     ctx.fillText(`— ${authorLabel}`, W / 2, cursorY);
-    cursorY += isStory ? 68 : 48;
+    cursorY += isStory ? 56 : 42;
 
-    // Quote / synopsis card
-    const cardX = 96;
-    const cardW = W - 192;
-    const baseQSize = (isStory ? 32 : 27) + fontPack.quoteSizeBonus;
-    const qFontSize = Math.round(baseQSize * scaleObj.factor);
-    const qLineH = Math.round(qFontSize * 1.44);
-    const qPrefix = fontPack.quoteItalic ? "italic " : "";
-    ctx.font = `${qPrefix}${fontPack.quoteWeight} ${qFontSize}px ${fontPack.quoteFamily}`;
-    const maxQLines = isStory ? 5 : 3;
-    const quoteLines = wrapLines(ctx, `“${effectiveQuote}”`, cardW - 92, maxQLines);
-    const padV = isStory ? 42 : 28;
-    const cardH = Math.min(
-      (isStory ? H - 216 : H - 178) - cursorY,
-      Math.max(120, quoteLines.length * qLineH + padV * 2)
-    );
+    // Larger, punchier quote card dynamically fitted above prominent CTA pill
+    const maxCardBottom = H - ctaBottomReserved;
+    const availH = maxCardBottom - cursorY;
+    if (availH >= 104) {
+      const cardX = 96;
+      const cardW = W - 192;
+      const baseQSize = (isStory ? 37 : 29) + fontPack.quoteSizeBonus;
+      const qFontSize = Math.round(baseQSize * scaleObj.factor);
+      const qLineH = Math.round(qFontSize * 1.4);
+      const qPrefix = fontPack.quoteItalic ? "italic " : "";
+      ctx.font = `${qPrefix}${fontPack.quoteWeight} ${qFontSize}px ${fontPack.quoteFamily}`;
+      const maxQLines = isStory ? 4 : 3;
+      const quoteLines = wrapLines(ctx, `“${effectiveQuote}”`, cardW - 92, maxQLines);
+      const padV = isStory ? 34 : 22;
+      const cardH = Math.min(availH, Math.max(104, quoteLines.length * qLineH + padV * 2));
 
-    if (cardH > 92) {
       drawRoundedRect(ctx, cardX, cursorY, cardW, cardH, 26);
       ctx.fillStyle = theme.cardBg;
       ctx.fill();
@@ -790,7 +920,16 @@ export async function renderShareCardToCanvas(canvas, options) {
       });
     }
 
-    drawFooter(ctx, W, H, theme, fontPack, isStory, formattedHandle);
+    drawProminentFooter(
+      ctx,
+      W,
+      H,
+      theme,
+      fontPack,
+      isStory,
+      "Scribe'da Ücretsiz Oku · scribetr.com",
+      formattedHandle
+    );
     return;
   }
 
@@ -839,15 +978,23 @@ export async function renderShareCardToCanvas(canvas, options) {
   ctx.fillText("BEN BİR SCRIBE YAZARIYIM", centerX, cursorY);
   cursorY += isStory ? 54 : 42;
 
+  const fittedAuthorName = fitTitleLines(
+    ctx,
+    authorName,
+    W - 180,
+    isStory ? 74 : 58,
+    36,
+    fontPack.titleWeight,
+    fontPack.titleFamily,
+    2
+  );
   ctx.fillStyle = baseTheme.ink;
-  const nameSize = isStory ? 74 : 58;
-  ctx.font = `${fontPack.titleWeight} ${nameSize}px ${fontPack.titleFamily}`;
-  const nameLines = wrapLines(ctx, authorName, W - 180, 2);
-  const nameLineH = Math.round(nameSize * 1.12);
-  nameLines.forEach((line, idx) => {
+  ctx.font = `${fontPack.titleWeight} ${fittedAuthorName.fontSize}px ${fontPack.titleFamily}`;
+  const nameLineH = Math.round(fittedAuthorName.fontSize * 1.12);
+  fittedAuthorName.lines.forEach((line, idx) => {
     ctx.fillText(line, centerX, cursorY + idx * nameLineH);
   });
-  cursorY += nameLines.length * nameLineH + (isStory ? 34 : 26);
+  cursorY += fittedAuthorName.lines.length * nameLineH + (isStory ? 34 : 26);
 
   ctx.strokeStyle = baseTheme.accentSecondary || baseTheme.accent;
   ctx.lineWidth = 3.5;
@@ -911,5 +1058,14 @@ export async function renderShareCardToCanvas(canvas, options) {
     });
   }
 
-  drawFooter(ctx, W, H, baseTheme, fontPack, isStory, formattedHandle);
+  drawProminentFooter(
+    ctx,
+    W,
+    H,
+    baseTheme,
+    fontPack,
+    isStory,
+    "Scribe'da Eserlerimi Oku · scribetr.com",
+    formattedHandle
+  );
 }
