@@ -524,6 +524,12 @@ router.put('/story/:id/publish', requireAuth, async (req, res) => {
     const { id } = req.params;
     const { isPublished } = req.body;
 
+    if (!/^\d+$/.test(String(id))) {
+      return res.status(400).json({
+        error: 'Bu taslak henüz sunucuya aktarılmamış. Lütfen taslağı Düzenle diyerek yeniden yayınlayın.',
+      });
+    }
+
     const checkRes = await pool.query('SELECT author_id, is_published, title FROM stories WHERE id = $1', [id]);
     if (checkRes.rows.length === 0) {
       return res.status(404).json({ error: 'Kitap bulunamadı.' });

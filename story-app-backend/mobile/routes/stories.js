@@ -310,6 +310,97 @@ router.put('/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
     const { title, genre, summary, readTime, coverImage, isPublished } = req.body;
 
+    // Eski mobil sürümlerden gelen yerel (numeric olmayan) taslak kimliklerini (örn. user-story-...) güvenli şekilde sunucuya taşı
+    if (!/^\d+$/.test(String(id))) {
+      const cleanTitle = String(title || '').trim();
+      const cleanSummary = String(summary || '').trim();
+      const cleanGenre = String(genre || 'Kurgu').trim() || 'Kurgu';
+
+      if (!cleanTitle) {
+        return res.status(400).json({ error: 'Kitap başlığı zorunludur.' });
+      }
+      if (!checkProfanity(cleanTitle).isClean) {
+        return res.status(400).json({
+          error: 'Kitap başlığı topluluk kurallarımıza aykırı ifadeler içermektedir.',
+          code: 'PROFANITY_DETECTED',
+        });
+      }
+      if (cleanSummary && !checkProfanity(cleanSummary).isClean) {
+        return res.status(400).json({
+          error: 'Kitap özeti topluluk kurallarımıza aykırı ifadeler içermektedir.',
+          code: 'PROFANITY_DETECTED',
+        });
+      }
+
+      const publishedBool = isPublished !== false;
+      const badgeText = publishedBool ? 'Yayında 📖' : 'Taslak 📝';
+      const statusText = publishedBool ? 'active' : 'draft';
+      const authorId = req.user.id;
+      const authorName = req.user.authorName || 'Yazar';
+
+      const existingRes = await pool.query(
+        'SELECT id FROM stories WHERE author_id = $1 AND LOWER(title) = LOWER($2) ORDER BY id DESC LIMIT 1',
+        [authorId, cleanTitle]
+      );
+
+      let savedStory;
+      if (existingRes.rows.length > 0) {
+        const upRes = await pool.query(
+          `UPDATE stories
+           SET genre = COALESCE($1, genre),
+               category = COALESCE($1, category),
+               summary = COALESCE($2, summary),
+               description = COALESCE($2, description),
+               read_time = COALESCE($3, read_time),
+               cover_image = COALESCE($4, cover_image),
+               cover_url = COALESCE($4, cover_url),
+               is_published = $5,
+               status = $6,
+               badge = $7,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $8
+           RETURNING *;`,
+          [
+            cleanGenre,
+            cleanSummary || null,
+            readTime || null,
+            coverImage || null,
+            publishedBool,
+            statusText,
+            badgeText,
+            existingRes.rows[0].id,
+          ]
+        );
+        savedStory = upRes.rows[0];
+      } else {
+        const insRes = await pool.query(
+          `INSERT INTO stories (
+             title, author_id, author_name, genre, category,
+             cover_image, cover_url, summary, description,
+             read_time, badge, status, is_published
+           )
+           VALUES ($1, $2, $3, $4, $4, $5, $5, $6, $6, $7, $8, $9, $10)
+           RETURNING *;`,
+          [
+            cleanTitle,
+            authorId,
+            authorName,
+            cleanGenre,
+            coverImage || 'covers/ruzgarin_fisiltilari.jpg',
+            cleanSummary,
+            readTime || '5 dk',
+            badgeText,
+            statusText,
+            publishedBool,
+          ]
+        );
+        savedStory = insRes.rows[0];
+      }
+
+      invalidateStoriesCache();
+      return res.json({ message: 'Kitap güncellendi!', story: savedStory });
+    }
+
     // Yazar yetkisi kontrolü
     const checkRes = await pool.query('SELECT author_id FROM stories WHERE id = $1', [id]);
     if (checkRes.rows.length === 0) {
@@ -364,6 +455,10 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;
+
+    if (!/^\d+$/.test(String(id))) {
+      return res.json({ message: 'Yerel taslak silindi.' });
+    }
 
     const checkRes = await pool.query('SELECT author_id FROM stories WHERE id = $1', [id]);
     if (checkRes.rows.length === 0) {

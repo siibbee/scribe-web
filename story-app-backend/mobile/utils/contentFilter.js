@@ -13,8 +13,7 @@ const STRICT_PROFANITY_PATTERNS = [
   /\b(s[\s.*_-]*[iİ*][\s.*_-]*k)(?:[iıe][a-z0-9]*)?\b/i, // sik, sikik, sikerim, sikti, sikeyim (ancak sık/sıkıntı hariç)
   /\bsik(?:tir|ik|erim|eyim|tim|iş|eceğim|ici)[\w]*/i,
   /\byarr?ak[\w]*/i,
-  /\b(g[\s.*_-]*ö[\s.*_-]*t)(?:ten|ü|e|ün|veren|oğlanı|oğlan)?\b/i,
-  /\bgöt[\w]*/i,
+  /(^|[^a-zçğıİöşü0-9])(g[\s.*_-]*ö[\s.*_-]*t)(?:ten|ü|üm|ün|üne|ünü|e|ler|leri|veren|oğlanı|oğlan)?(?=$|[^a-zçğıİöşü0-9])/i,
   /\bamcık[\w]*/i,
   /\b(a[\s.*_-]*m[\s.*_-]*c[\s.*_-]*[iıİ*][\s.*_-]*k)\b/i,
   /\byavşak[\w]*/i,
