@@ -2,6 +2,7 @@ import express from "express";
 import pool from "../db.js";
 import authMiddleware from "../middleware/authMiddleware.js";
 import mobileStoriesRouter from "../mobile/routes/stories.js";
+import mobileCountdownsRouter from "../mobile/routes/countdowns.js";
 
 const router = express.Router();
 
@@ -60,7 +61,7 @@ router.post("/create", authMiddleware, async (req, res) => {
 
     // Kitabın sahibi doğrulanıyor (stories tablosundan)
     const bookCheck = await pool.query(
-      "SELECT id FROM stories WHERE id = $1 AND author_id = $2",
+      "SELECT id, title FROM stories WHERE id = $1 AND author_id = $2",
       [targetStoryId, req.user.id]
     );
     if (bookCheck.rows.length === 0) {
@@ -99,6 +100,15 @@ router.post("/create", authMiddleware, async (req, res) => {
       [targetStoryId]
     );
     invalidateMobileCache();
+
+    // ⏳ GERİ SAYIM TAMAMLA: Aktif geri sayım varsa "Yayında" yap & hatırlatıcı açan okurlara bildir
+    mobileCountdownsRouter?.completeCountdownForStory?.({
+      storyId: Number(targetStoryId),
+      chapterId: result.rows[0].id,
+      chapterNumber: Number(finalNumber),
+      chapterTitle: title.trim(),
+      storyTitle: bookCheck.rows[0].title,
+    }).catch((err) => console.warn("[COUNTDOWN COMPLETE]", err.message));
 
     res.json(result.rows[0]);
   } catch (error) {

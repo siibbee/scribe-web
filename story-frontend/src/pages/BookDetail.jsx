@@ -10,6 +10,7 @@ import {
 import { getCoverUrl } from "../utils/coverHelper";
 import Footer from "../components/Footer";
 import ShareCardModal from "../components/ShareCardModal";
+import ChapterCountdownWidget from "../components/ChapterCountdownWidget";
 import "./bookDetail.css";
 
 export default function BookDetail() {
@@ -249,6 +250,15 @@ export default function BookDetail() {
                 )}
               </div>
             )}
+
+            {/* Yeni Bölüm Geri Sayım Sayacı */}
+            <ChapterCountdownWidget
+              mode="book"
+              storyId={book.id}
+              storyTitle={book.title}
+              authorId={book.author_id}
+              isOwner={Boolean(isOwnBook)}
+            />
 
             {/* Hikaye Özeti */}
             <div className="bd-section">

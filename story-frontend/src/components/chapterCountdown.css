@@ -1,0 +1,553 @@
+/* src/components/chapterCountdown.css — Scribe Editorial Chapter Countdown */
+
+.ccd-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--font-sans, "Inter", sans-serif);
+}
+
+.ccd-mode-compact {
+  margin: 0 auto 24px;
+  max-width: 820px;
+  width: 100%;
+}
+
+.ccd-mode-book {
+  margin: 22px 0 6px;
+}
+
+.ccd-local-notice {
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ccd-notice-success {
+  background: #e7f6ee;
+  color: #1f5c3e;
+  border: 1px solid #b8e3cb;
+}
+
+.ccd-notice-error {
+  background: #fdeeee;
+  color: #8f2a22;
+  border: 1px solid #f4c4c0;
+}
+
+/* Board top bar */
+.ccd-board-bar {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e8ddd1);
+  border-radius: 18px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ccd-board-title {
+  margin: 0 0 3px;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary, #1e1511);
+}
+
+.ccd-board-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary, #65544b);
+  line-height: 1.45;
+}
+
+/* Book owner empty invite strip */
+.ccd-invite-strip {
+  background: var(--card-bg, #ffffff);
+  border: 1px dashed var(--border-color, #d9cabe);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ccd-invite-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ccd-invite-text strong {
+  font-size: 13.5px;
+  color: var(--text-primary, #1e1511);
+}
+
+.ccd-invite-text span {
+  font-size: 12.5px;
+  color: var(--text-secondary, #65544b);
+}
+
+/* List & Card */
+.ccd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ccd-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e8ddd1);
+  border-left: 4px solid var(--primary-color, #9e3e28);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px rgba(30, 21, 17, 0.05);
+}
+
+.ccd-card-published {
+  border-left-color: #2f7d57;
+}
+
+.ccd-card-overdue {
+  border-left-color: #b7791f;
+}
+
+.ccd-card-main {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.ccd-cover-btn {
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  width: 72px;
+  height: 108px;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(30, 21, 17, 0.16);
+}
+
+.ccd-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ccd-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-color, #9e3e28);
+  color: #faf6f0;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.ccd-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ccd-eyebrow-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ccd-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.ccd-badge-active {
+  background: rgba(158, 62, 40, 0.12);
+  color: var(--primary-color, #9e3e28);
+}
+
+.ccd-badge-live {
+  background: rgba(47, 125, 87, 0.14);
+  color: #246344;
+}
+
+.ccd-badge-soft {
+  background: rgba(183, 121, 31, 0.14);
+  color: #8f5c14;
+}
+
+.ccd-label-chip,
+.ccd-waiting-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-primary, #faf6f0);
+  border: 1px solid var(--border-color, #e8ddd1);
+  color: var(--text-secondary, #65544b);
+}
+
+.ccd-story-title {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary, #1e1511);
+  text-align: left;
+}
+
+.ccd-story-title:hover {
+  color: var(--primary-color, #9e3e28);
+}
+
+/* Timer tiles */
+.ccd-timer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(62px, 92px));
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.ccd-time-tile {
+  background: var(--bg-primary, #faf6f0);
+  border: 1px solid var(--border-color, #e8ddd1);
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.ccd-time-num {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--primary-color, #9e3e28);
+  font-variant-numeric: tabular-nums;
+}
+
+.ccd-time-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted, #8e7c70);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ccd-target-date {
+  font-size: 12.5px;
+  color: var(--text-secondary, #65544b);
+}
+
+.ccd-target-date strong {
+  color: var(--text-primary, #1e1511);
+}
+
+/* Soft overdue & published text */
+.ccd-overdue-box {
+  background: rgba(183, 121, 31, 0.08);
+  border: 1px solid rgba(183, 121, 31, 0.24);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.ccd-overdue-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--text-primary, #1e1511);
+  margin-bottom: 3px;
+}
+
+.ccd-overdue-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--text-secondary, #65544b);
+}
+
+.ccd-status-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary, #1e1511);
+  line-height: 1.5;
+}
+
+.ccd-note {
+  margin: 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--text-secondary, #65544b);
+  line-height: 1.5;
+}
+
+/* Actions & Buttons */
+.ccd-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ccd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+}
+
+.ccd-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ccd-btn-primary {
+  background: var(--primary-color, #9e3e28);
+  color: #faf6f0;
+}
+
+.ccd-btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover, #782b19);
+  transform: translateY(-1px);
+}
+
+.ccd-btn-reminded {
+  background: rgba(47, 125, 87, 0.14);
+  color: #246344;
+  border-color: rgba(47, 125, 87, 0.35);
+}
+
+.ccd-btn-secondary {
+  background: var(--bg-primary, #faf6f0);
+  color: var(--text-primary, #1e1511);
+  border-color: var(--border-color, #dfd2c4);
+}
+
+.ccd-btn-secondary:hover:not(:disabled) {
+  border-color: var(--primary-color, #9e3e28);
+  color: var(--primary-color, #9e3e28);
+}
+
+.ccd-btn-ghost {
+  background: transparent;
+  color: var(--text-secondary, #65544b);
+  border-color: transparent;
+  padding: 8px 12px;
+}
+
+.ccd-btn-ghost:hover:not(:disabled) {
+  color: var(--text-primary, #1e1511);
+  background: var(--bg-primary, #faf6f0);
+}
+
+.ccd-btn-danger {
+  background: #b83227;
+  color: #ffffff;
+}
+
+.ccd-confirm-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544b);
+}
+
+/* Author Form */
+.ccd-form {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--border-color, #e8ddd1);
+  border-radius: 20px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 10px 28px rgba(30, 21, 17, 0.06);
+}
+
+.ccd-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ccd-form-head h4 {
+  margin: 0;
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-primary, #1e1511);
+}
+
+.ccd-form-close {
+  border: none;
+  background: var(--bg-primary, #faf6f0);
+  color: var(--text-secondary, #65544b);
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.ccd-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ccd-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ccd-field label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #65544b);
+}
+
+.ccd-field input,
+.ccd-field select,
+.ccd-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-color, #e8ddd1);
+  background: var(--bg-primary, #faf6f0);
+  color: var(--text-primary, #1e1511);
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+}
+
+.ccd-field input:focus,
+.ccd-field select:focus,
+.ccd-field textarea:focus {
+  border-color: var(--primary-color, #9e3e28);
+  background: var(--card-bg, #ffffff);
+}
+
+.ccd-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ccd-presets-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #8e7c70);
+}
+
+.ccd-preset-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #dfd2c4);
+  background: var(--bg-primary, #faf6f0);
+  color: var(--text-primary, #1e1511);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ccd-preset-pill:hover {
+  border-color: var(--primary-color, #9e3e28);
+  color: var(--primary-color, #9e3e28);
+}
+
+.ccd-char-count {
+  align-self: flex-end;
+  font-size: 11px;
+  color: var(--text-muted, #8e7c70);
+}
+
+.ccd-form-error {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fdeeee;
+  color: #8f2a22;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ccd-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.ccd-no-books {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-primary, #faf6f0);
+  font-size: 13.5px;
+  color: var(--text-secondary, #65544b);
+}
+
+@media (max-width: 640px) {
+  .ccd-card {
+    padding: 16px;
+  }
+
+  .ccd-cover-btn {
+    width: 58px;
+    height: 87px;
+  }
+
+  .ccd-timer-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .ccd-time-tile {
+    padding: 8px 4px;
+  }
+
+  .ccd-time-num {
+    font-size: 20px;
+  }
+
+  .ccd-form-row {
+    grid-template-columns: 1fr;
+  }
+}

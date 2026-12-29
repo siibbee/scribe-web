@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { notifyNewChapter } = require('../services/pushService');
+const countdownsRouter = require('./countdowns');
 
 const router = express.Router();
 
@@ -299,6 +300,15 @@ router.post('/story/:storyId', requireAuth, async (req, res) => {
       chapterTitle: title.trim(),
       authorId: req.user.id,
     }).catch((err) => console.error('[PUSH ERROR] Yeni bölüm bildirimi başarısız:', err));
+
+    // ⏳ GERİ SAYIM TAMAMLA: Aktif geri sayım varsa "Yayında" yap & hatırlatıcı açan okurlara bildir
+    countdownsRouter?.completeCountdownForStory?.({
+      storyId: Number(storyId),
+      chapterId: newChapter.id,
+      chapterNumber: Number(finalNum),
+      chapterTitle: title.trim(),
+      storyTitle: story.title,
+    }).catch((err) => console.warn('[COUNTDOWN COMPLETE]', err.message));
 
     res.status(201).json({
       message: 'Bölüm başarıyla eklendi ve bildirimler oluşturuldu!',

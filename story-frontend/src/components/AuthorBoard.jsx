@@ -9,6 +9,7 @@ import {
   deleteBoardPost,
 } from "../services/bookService";
 import { containsProfanity } from "../utils/contentFilter";
+import ChapterCountdownWidget from "./ChapterCountdownWidget";
 import "./authorBoard.css";
 
 function formatBoardDate(dateStr) {
@@ -220,6 +221,14 @@ export default function AuthorBoard({
 
   return (
     <div className="ab-wrap">
+      {/* Yeni Bölüm Geri Sayım Sayacı */}
+      <ChapterCountdownWidget
+        mode="board"
+        authorId={ownerId}
+        isOwner={isOwner}
+        onNotify={onNotify}
+      />
+
       {/* Yeni Duyuru / Mesaj Formu */}
       {currentUser ? (
         <form className="ab-composer" onSubmit={handleSubmitPost}>

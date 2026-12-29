@@ -4,6 +4,7 @@ import { AuthContext } from "../context/AuthContext";
 import { getMyBooks, getUserProfile, toggleFollowUser } from "../services/bookService";
 import { getCoverUrl } from "../utils/coverHelper";
 import AuthorBoard from "../components/AuthorBoard";
+import ChapterCountdownWidget from "../components/ChapterCountdownWidget";
 import Footer from "../components/Footer";
 import "./authorDetail.css";
 
@@ -159,6 +160,13 @@ export default function AuthorDetail() {
             </button>
           )}
         </div>
+
+        {/* Aktif / Yeni Yayınlanan Bölüm Geri Sayımları */}
+        <ChapterCountdownWidget
+          mode="compact"
+          authorId={author?.id || id}
+          isOwner={Boolean(isOwnProfile)}
+        />
 
         {/* Sekmeler: Kitaplar & Duyuru Panosu */}
         <div className="author-detail-tabs" role="tablist">

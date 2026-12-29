@@ -11,6 +11,7 @@ const notificationsRoutes = require('./routes/notifications');
 const reportsRoutes = require('./routes/reports');
 const uploadRoutes = require('./routes/upload');
 const boardRoutes = require('./routes/board');
+const countdownsRoutes = require('./routes/countdowns');
 
 // Yüksek Trafik & Performans İndekslerini Garantiye Al
 async function ensureMobileIndexes() {
@@ -60,5 +61,6 @@ router.use('/notifications', notificationsRoutes);
 router.use('/reports', reportsRoutes);
 router.use('/upload', uploadRoutes);
 router.use('/board', boardRoutes);
+router.use('/countdowns', countdownsRoutes);
 
 module.exports = router;

@@ -168,6 +168,15 @@ const MOBILE_CHAPTER_API = `${BACKEND_URL}/api/mobile/chapters`;
 export const getChapterLikes   = (chapterId) => axios.get(`${MOBILE_CHAPTER_API}/${chapterId}/likes`);
 export const toggleChapterLike = (chapterId) => axios.post(`${MOBILE_CHAPTER_API}/${chapterId}/like`);
 
+// ── New Chapter Countdowns (Web + Mobil ortak) ──
+const COUNTDOWN_API = `${BACKEND_URL}/api/mobile/countdowns`;
+
+export const getAuthorCountdowns     = (authorId) => axios.get(`${COUNTDOWN_API}/author/${encodeURIComponent(authorId)}`);
+export const getStoryCountdown       = (storyId)  => axios.get(`${COUNTDOWN_API}/story/${storyId}`);
+export const upsertChapterCountdown  = (data)     => axios.post(COUNTDOWN_API, data);
+export const deleteChapterCountdown  = (id)       => axios.delete(`${COUNTDOWN_API}/${id}`);
+export const toggleCountdownReminder = (id)       => axios.post(`${COUNTDOWN_API}/${id}/remind`);
+
 // ── Admin Dashboard (Yalnızca yönetici hesabı) ──
 const ADMIN_API = `${BACKEND_URL}/api/admin`;
 
