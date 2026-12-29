@@ -1,17 +1,27 @@
 const express = require('express');
 const pool = require('../db');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { notifyNewChapter } = require('../services/pushService');
 
 const router = express.Router();
 
-// Bölüm müziği kolonlarını garantiye al
+// Bölüm müziği kolonlarını ve bölüm beğeni tablosunu garantiye al
 pool
   .query(`
     ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_url TEXT;
     ALTER TABLE chapters ADD COLUMN IF NOT EXISTS music_title TEXT;
+    CREATE TABLE IF NOT EXISTS chapter_likes (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      chapter_id INTEGER NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+      story_id INTEGER REFERENCES stories(id) ON DELETE CASCADE,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, chapter_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_chapter_likes_chapter ON chapter_likes(chapter_id);
+    CREATE INDEX IF NOT EXISTS idx_chapter_likes_story ON chapter_likes(story_id);
   `)
-  .catch(() => {});
+  .catch((err) => console.warn('chapter_likes migration note:', err.message));
 
 function sanitizeMusicUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
@@ -67,6 +77,160 @@ router.get('/story/:storyId', async (req, res) => {
   } catch (err) {
     console.error('Bölümleri getirme hatası:', err);
     res.status(500).json({ error: 'Bölümler getirilemedi.' });
+  }
+});
+
+// 1B. BİR KİTABIN TÜM BÖLÜMLERİNİN BEĞENİ / OY SAYILARINI GETİR
+router.get('/story/:storyId/likes', optionalAuth, async (req, res) => {
+  try {
+    const storyId = req.params.storyId;
+    if (!/^\d+$/.test(String(storyId))) {
+      return res.json({ counts: {}, likedIds: [], totalChapterLikes: 0 });
+    }
+    const userId = req.user && Number.isInteger(Number(req.user.id)) ? Number(req.user.id) : null;
+
+    const countsRes = await pool.query(
+      `SELECT cl.chapter_id, COUNT(*)::int AS cnt
+       FROM chapter_likes cl
+       JOIN chapters c ON c.id = cl.chapter_id
+       WHERE c.story_id = $1
+       GROUP BY cl.chapter_id`,
+      [storyId]
+    );
+
+    const counts = {};
+    let totalChapterLikes = 0;
+    for (const row of countsRes.rows) {
+      counts[row.chapter_id.toString()] = row.cnt;
+      totalChapterLikes += row.cnt;
+    }
+
+    let likedIds = [];
+    if (userId) {
+      const likedRes = await pool.query(
+        `SELECT cl.chapter_id
+         FROM chapter_likes cl
+         JOIN chapters c ON c.id = cl.chapter_id
+         WHERE c.story_id = $1 AND cl.user_id = $2`,
+        [storyId, userId]
+      );
+      likedIds = likedRes.rows.map((r) => r.chapter_id);
+    }
+
+    res.json({ counts, likedIds, totalChapterLikes });
+  } catch (err) {
+    console.error('Kitap bölüm beğenileri getirme hatası:', err);
+    res.status(500).json({ error: 'Bölüm beğenileri getirilemedi.' });
+  }
+});
+
+// 1C. TEK BİR BÖLÜMÜN BEĞENİ / OY DURUMUNU GETİR
+router.get('/:chapterId/likes', optionalAuth, async (req, res) => {
+  try {
+    const chapterId = req.params.chapterId;
+    if (!/^\d+$/.test(String(chapterId))) {
+      return res.json({ likeCount: 0, isLiked: false });
+    }
+    const userId = req.user && Number.isInteger(Number(req.user.id)) ? Number(req.user.id) : null;
+
+    const countRes = await pool.query(
+      'SELECT COUNT(*)::int AS cnt FROM chapter_likes WHERE chapter_id = $1',
+      [chapterId]
+    );
+    const likeCount = countRes.rows[0]?.cnt || 0;
+
+    let isLiked = false;
+    if (userId) {
+      const checkRes = await pool.query(
+        'SELECT 1 FROM chapter_likes WHERE chapter_id = $1 AND user_id = $2 LIMIT 1',
+        [chapterId, userId]
+      );
+      isLiked = checkRes.rows.length > 0;
+    }
+
+    res.json({ likeCount, isLiked });
+  } catch (err) {
+    console.error('Bölüm beğenisi getirme hatası:', err);
+    res.status(500).json({ error: 'Bölüm beğenisi getirilemedi.' });
+  }
+});
+
+// 1D. BÖLÜM BEĞEN / OY VER (TOGGLE)
+router.post('/:chapterId/like', requireAuth, async (req, res) => {
+  try {
+    const chapterId = req.params.chapterId;
+    const userId = req.user.id;
+
+    if (!/^\d+$/.test(String(chapterId))) {
+      return res.status(400).json({ error: 'Geçersiz bölüm kimliği.' });
+    }
+
+    const chRes = await pool.query(
+      `SELECT c.id, c.story_id, c.chapter_number, c.title AS chapter_title,
+              s.author_id, s.title AS story_title
+       FROM chapters c
+       JOIN stories s ON s.id = c.story_id
+       WHERE c.id = $1`,
+      [chapterId]
+    );
+
+    if (chRes.rows.length === 0) {
+      return res.status(404).json({ error: 'Bölüm bulunamadı.' });
+    }
+
+    const ch = chRes.rows[0];
+    const check = await pool.query(
+      'SELECT id FROM chapter_likes WHERE user_id = $1 AND chapter_id = $2',
+      [userId, chapterId]
+    );
+
+    let isLiked = false;
+    if (check.rows.length > 0) {
+      await pool.query('DELETE FROM chapter_likes WHERE user_id = $1 AND chapter_id = $2', [
+        userId,
+        chapterId,
+      ]);
+      isLiked = false;
+    } else {
+      await pool.query(
+        'INSERT INTO chapter_likes (user_id, chapter_id, story_id) VALUES ($1, $2, $3) ON CONFLICT (user_id, chapter_id) DO NOTHING',
+        [userId, chapterId, ch.story_id]
+      );
+      isLiked = true;
+
+      if (ch.author_id && ch.author_id !== userId) {
+        try {
+          const likerName = req.user.authorName || req.user.name || 'Bir okur';
+          await pool.query(
+            `INSERT INTO notifications (user_id, type, title, message, story_id, is_read)
+             VALUES ($1, 'CHAPTER_LIKED', $2, $3, $4, false)`,
+            [
+              ch.author_id,
+              'Bölümün Beğenildi! ⭐',
+              `${likerName}, "${ch.story_title}" kitabının ${ch.chapter_number}. bölümünü beğendi.`,
+              ch.story_id,
+            ]
+          );
+        } catch (notifErr) {
+          console.warn('Bölüm beğeni bildirimi oluşturulamadı:', notifErr.message);
+        }
+      }
+    }
+
+    const countRes = await pool.query(
+      'SELECT COUNT(*)::int AS cnt FROM chapter_likes WHERE chapter_id = $1',
+      [chapterId]
+    );
+    const likeCount = countRes.rows[0]?.cnt || 0;
+
+    res.json({
+      isLiked,
+      likeCount,
+      message: isLiked ? 'Bölüme oy verildi!' : 'Oy geri alındı.',
+    });
+  } catch (err) {
+    console.error('Bölüm beğeni hatası:', err);
+    res.status(500).json({ error: 'Oy işlemi tamamlanamadı.' });
   }
 });
 

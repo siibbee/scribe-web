@@ -483,12 +483,15 @@ export function splitRichReaderParagraphs(content) {
         isHeading: meta.isHeading,
         imageUrl: null,
       });
-    } else {
-      // Düz paragraflarda satır arası yorum indeks uyumluluğunu koru
+    } else if (blocks.length === 1 && trimmed.length > 500 && !/[*_]/.test(trimmed)) {
+      // Yalnızca tek bir dev düz metin duvarı varsa okunabilirlik için cümlelere böl
       const sentences = splitPlainBlockIntoSentences(trimmed);
       for (const s of sentences) {
         result.push({ text: s, align: null, isHeading: false, imageUrl: null });
       }
+    } else {
+      // Yazarın paragraf bütünlüğünü ve çok cümleli *italik* / **kalın** biçimlendirmesini koru
+      result.push({ text: trimmed, align: null, isHeading: false, imageUrl: null });
     }
   }
 

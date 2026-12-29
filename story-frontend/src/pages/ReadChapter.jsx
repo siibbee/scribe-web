@@ -9,6 +9,8 @@ import {
   createComment,
   deleteComment,
   incrementBookReadCount,
+  getChapterLikes,
+  toggleChapterLike,
 } from "../services/bookService";
 import { containsProfanity } from "../utils/contentFilter";
 import { isUserBlocked, blockUser } from "../utils/moderation";
@@ -61,6 +63,12 @@ export default function ReadChapter() {
 
   // Kopyalama koruması uyarısı (sadece okuma metni için)
   const [copyToast, setCopyToast] = useState(false);
+
+  // Bölüm Beğeni / Oy Verme (Madde 32)
+  const [chapterLikeCount, setChapterLikeCount] = useState(0);
+  const [isChapterLiked, setIsChapterLiked] = useState(false);
+  const [chapterLikeBusy, setChapterLikeBusy] = useState(false);
+  const [chapterLikeNotice, setChapterLikeNotice] = useState("");
 
   // Hangi yoruma yanıt verildiğini tutan state: { commentId, username }
   const [replyTarget, setReplyTarget] = useState(null);
@@ -122,17 +130,21 @@ export default function ReadChapter() {
     setActivePanel(null);
     setReplyTarget(null);
     setProfanityWarning("");
+    setChapterLikeNotice("");
     Promise.all([
       getChapterById(chapterId),
       getChaptersByBook(bookId),
       getCommentsByChapter(chapterId),
       getBookById(bookId).catch(() => ({ data: null })),
+      getChapterLikes(chapterId).catch(() => ({ data: { likeCount: 0, isLiked: false } })),
     ])
-      .then(([{ data: ch }, { data: all }, { data: cmts }, { data: bk }]) => {
+      .then(([{ data: ch }, { data: all }, { data: cmts }, { data: bk }, likeRes]) => {
         setChapter(ch);
         setChapters(all);
         setComments(cmts);
         if (bk) setBook(bk);
+        setChapterLikeCount(Number(likeRes?.data?.likeCount) || 0);
+        setIsChapterLiked(Boolean(likeRes?.data?.isLiked));
 
         // Okuma Masan (@scribe_last_read) önbelleğini güncelle
         try {
@@ -271,6 +283,33 @@ export default function ReadChapter() {
     }
   };
 
+  const handleToggleChapterLike = async () => {
+    if (!chapter?.id || chapterLikeBusy) return;
+    if (!currentUser) {
+      setChapterLikeNotice("Bölüme oy vermek için giriş yapmanız gerekiyor.");
+      return;
+    }
+
+    const prevLiked = isChapterLiked;
+    const prevCount = chapterLikeCount;
+    setChapterLikeNotice("");
+    setChapterLikeBusy(true);
+    setIsChapterLiked(!prevLiked);
+    setChapterLikeCount(Math.max(0, prevCount + (prevLiked ? -1 : 1)));
+
+    try {
+      const { data } = await toggleChapterLike(chapter.id);
+      if (typeof data?.isLiked === "boolean") setIsChapterLiked(data.isLiked);
+      if (typeof data?.likeCount === "number") setChapterLikeCount(data.likeCount);
+    } catch {
+      setIsChapterLiked(prevLiked);
+      setChapterLikeCount(prevCount);
+      setChapterLikeNotice("Oy kaydedilemedi, lütfen tekrar deneyin.");
+    } finally {
+      setChapterLikeBusy(false);
+    }
+  };
+
   const handleDeleteComment = async (commentId) => {
     await deleteComment(commentId);
     setComments((prev) => prev.filter((c) => c.id !== commentId));
@@ -337,6 +376,29 @@ export default function ReadChapter() {
           </button>
 
           <div className="rc-topbar-controls">
+            <button
+              type="button"
+              className={`rc-top-like-btn ${isChapterLiked ? "is-liked" : ""}`}
+              onClick={handleToggleChapterLike}
+              disabled={chapterLikeBusy}
+              title={isChapterLiked ? "Oyu Geri Al" : "Bu Bölümü Beğen / Oy Ver"}
+            >
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill={isChapterLiked ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span>{chapterLikeCount > 0 ? chapterLikeCount : "Oy Ver"}</span>
+            </button>
+
             {/* Punto Boyutu Kontrolleri */}
             <div className="rc-font-controls" title="Yazı Boyutunu Ayarla">
               <button type="button" className="rc-font-btn" onClick={() => changeFontSize(-1)}>
@@ -583,6 +645,50 @@ export default function ReadChapter() {
               );
             })
           )}
+        </div>
+
+        {/* Bölüm Beğeni / Oy Verme Kartı */}
+        <div className="rc-vote-card">
+          <div className="rc-vote-text">
+            <h4>Bölümü beğendin mi?</h4>
+            <p>
+              {isChapterLiked
+                ? "Bu bölüme oyun kaydedildi. Yazara destek olduğun için teşekkürler!"
+                : "Yorum yazmak istemesen de tek dokunuşla yazara oy verip destek olabilirsin."}
+            </p>
+            {chapterLikeNotice && (
+              <p className="rc-vote-notice">
+                {chapterLikeNotice}{" "}
+                {!currentUser && (
+                  <button type="button" onClick={() => navigate("/login")}>
+                    Giriş Yap
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            className={`rc-vote-btn ${isChapterLiked ? "is-liked" : ""}`}
+            onClick={handleToggleChapterLike}
+            disabled={chapterLikeBusy}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill={isChapterLiked ? "currentColor" : "none"}
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>{isChapterLiked ? "Beğenildi" : "Oy Ver"}</span>
+            <span className="rc-vote-count">{chapterLikeCount}</span>
+          </button>
         </div>
       </article>
 

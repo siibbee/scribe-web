@@ -162,6 +162,12 @@ const MOBILE_AUTH_API = `${BACKEND_URL}/api/mobile/auth`;
 export const changeMyEmail    = (data) => axios.put(`${MOBILE_AUTH_API}/change-email`, data);
 export const changeMyPassword = (data) => axios.put(`${MOBILE_AUTH_API}/change-password`, data);
 
+// ── Chapter Votes / Likes (Web + Mobil ortak) ──
+const MOBILE_CHAPTER_API = `${BACKEND_URL}/api/mobile/chapters`;
+
+export const getChapterLikes   = (chapterId) => axios.get(`${MOBILE_CHAPTER_API}/${chapterId}/likes`);
+export const toggleChapterLike = (chapterId) => axios.post(`${MOBILE_CHAPTER_API}/${chapterId}/like`);
+
 // ── Admin Dashboard (Yalnızca yönetici hesabı) ──
 const ADMIN_API = `${BACKEND_URL}/api/admin`;
 

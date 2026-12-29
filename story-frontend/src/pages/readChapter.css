@@ -788,6 +788,121 @@
   text-overflow: ellipsis;
 }
 
+/* ── Bölüm Beğeni / Oy Verme (Madde 32) ── */
+.rc-top-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color, #E8DDD1);
+  background: var(--card-bg, #FFFFFF);
+  color: var(--text-primary, #1E1511);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.rc-top-like-btn:hover:not(:disabled) {
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+}
+
+.rc-top-like-btn.is-liked {
+  background: var(--bg-selected, #F6E6DC);
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+}
+
+.rc-vote-card {
+  margin-top: 44px;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background: var(--card-bg, #FFFFFF);
+  border: 1px solid var(--border-color, #E8DDD1);
+  box-shadow: 0 8px 22px rgba(30, 21, 17, 0.045);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.rc-vote-text h4 {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  margin: 0 0 5px;
+}
+
+.rc-vote-text p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #65544B);
+  margin: 0;
+}
+
+.rc-vote-notice {
+  margin-top: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  color: var(--primary-color, #9E3E28) !important;
+}
+
+.rc-vote-notice button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary-color, #9E3E28);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rc-vote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary-color, #9E3E28);
+  background: var(--card-bg, #FFFFFF);
+  color: var(--primary-color, #9E3E28);
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.rc-vote-btn:hover:not(:disabled) {
+  background: var(--bg-selected, #F6E6DC);
+  transform: translateY(-1px);
+}
+
+.rc-vote-btn.is-liked {
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  box-shadow: 0 8px 20px rgba(158, 62, 40, 0.25);
+}
+
+.rc-vote-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(158, 62, 40, 0.12);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-vote-btn.is-liked .rc-vote-count {
+  background: rgba(250, 246, 240, 0.22);
+  color: #FAF6F0;
+}
+
 /* ── Kopyalama Koruması Bildirimi ── */
 .rc-copy-toast {
   position: fixed;
