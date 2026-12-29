@@ -165,8 +165,9 @@ export const changeMyPassword = (data) => axios.put(`${MOBILE_AUTH_API}/change-p
 // ── Chapter Votes / Likes (Web + Mobil ortak) ──
 const MOBILE_CHAPTER_API = `${BACKEND_URL}/api/mobile/chapters`;
 
-export const getChapterLikes   = (chapterId) => axios.get(`${MOBILE_CHAPTER_API}/${chapterId}/likes`);
-export const toggleChapterLike = (chapterId) => axios.post(`${MOBILE_CHAPTER_API}/${chapterId}/like`);
+export const getStoryChapterLikes = (storyId)   => axios.get(`${MOBILE_CHAPTER_API}/story/${storyId}/likes`);
+export const getChapterLikes      = (chapterId) => axios.get(`${MOBILE_CHAPTER_API}/${chapterId}/likes`);
+export const toggleChapterLike    = (chapterId) => axios.post(`${MOBILE_CHAPTER_API}/${chapterId}/like`);
 
 // ── New Chapter Countdowns (Web + Mobil ortak) ──
 const COUNTDOWN_API = `${BACKEND_URL}/api/mobile/countdowns`;

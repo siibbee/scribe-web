@@ -4,6 +4,7 @@ import { AuthContext } from "../context/AuthContext";
 import {
   getBookById,
   getChaptersByBook,
+  getStoryChapterLikes,
   getUserProfile,
   toggleFollowUser
 } from "../services/bookService";
@@ -31,6 +32,10 @@ export default function BookDetail() {
 
   const [lastReadForBook, setLastReadForBook] = useState(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  const [chapterLikeCounts, setChapterLikeCounts] = useState({});
+  const [likedChapterIds, setLikedChapterIds] = useState([]);
+  const [totalChapterLikes, setTotalChapterLikes] = useState(0);
 
   useEffect(() => {
     try {
@@ -61,6 +66,21 @@ export default function BookDetail() {
       .catch(() => {})
       .finally(() => setChaptersLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    let active = true;
+    getStoryChapterLikes(id)
+      .then(({ data }) => {
+        if (!active) return;
+        setChapterLikeCounts(data?.counts && typeof data.counts === "object" ? data.counts : {});
+        setLikedChapterIds(Array.isArray(data?.likedIds) ? data.likedIds.map(String) : []);
+        setTotalChapterLikes(Number(data?.totalChapterLikes) || 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [id, currentUser?.id]);
 
   useEffect(() => {
     if (!book?.author_id) return;
@@ -155,6 +175,11 @@ export default function BookDetail() {
                 <span className="bd-stat-value">{book.read_count || 0}</span>
                 <span className="bd-stat-label">Okunma</span>
               </div>
+              <div className="bd-stat-divider" />
+              <div className="bd-stat-box">
+                <span className="bd-stat-value">{totalChapterLikes}</span>
+                <span className="bd-stat-label">Beğeni</span>
+              </div>
             </div>
 
             <button
@@ -183,6 +208,14 @@ export default function BookDetail() {
                     <circle cx="12" cy="12" r="3" />
                   </svg>
                   <span>{book.read_count} Okunma</span>
+                </span>
+              )}
+              {totalChapterLikes > 0 && (
+                <span className="bd-like-badge" title="Toplam Bölüm Beğenisi">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                  <span>{totalChapterLikes} Beğeni</span>
                 </span>
               )}
             </div>
@@ -287,6 +320,8 @@ export default function BookDetail() {
                 <div className="bd-chapter-list">
                   {chapters.map((chapter) => {
                     const isLastRead = resumeChapter && String(resumeChapter.id) === String(chapter.id);
+                    const chLikes = Number(chapterLikeCounts[String(chapter.id)] || 0);
+                    const isChLiked = likedChapterIds.includes(String(chapter.id));
                     return (
                       <div
                         key={chapter.id}
@@ -302,9 +337,22 @@ export default function BookDetail() {
                             )}
                           </div>
                         </div>
-                        <span className="bd-chapter-read-action">
-                          <span>Bölümü Oku</span>
-                        </span>
+                        <div className="bd-chapter-right">
+                          {chLikes > 0 && (
+                            <span
+                              className={`bd-chapter-like-pill ${isChLiked ? "is-liked" : ""}`}
+                              title={`${chLikes} beğeni`}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill={isChLiked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                              </svg>
+                              <span>{chLikes}</span>
+                            </span>
+                          )}
+                          <span className="bd-chapter-read-action">
+                            <span>Bölümü Oku</span>
+                          </span>
+                        </div>
                       </div>
                     );
                   })}

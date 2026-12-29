@@ -138,15 +138,16 @@
 .bd-stats-card {
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
   background: var(--card-bg, #FFFFFF);
   border: 1px solid var(--border-color, #E8DDD1);
   border-radius: 18px;
-  padding: 14px 12px;
+  padding: 14px 10px;
   box-shadow: 0 4px 14px rgba(30, 21, 17, 0.04);
 }
 
 .bd-stat-box {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -249,6 +250,23 @@
 
 .bd-read-badge svg {
   color: var(--primary-color, #9E3E28);
+}
+
+.bd-like-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(217, 138, 43, 0.14);
+  color: #B46A12;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 138, 43, 0.34);
+}
+
+.bd-like-badge svg {
+  color: #D98A2B;
 }
 
 .bd-title {
@@ -566,6 +584,33 @@
   color: #FFFFFF;
   padding: 2px 8px;
   border-radius: 6px;
+}
+
+.bd-chapter-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bd-chapter-like-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #A86B22;
+  background: rgba(217, 138, 43, 0.12);
+  border: 1px solid rgba(217, 138, 43, 0.3);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bd-chapter-like-pill.is-liked {
+  color: #FFFFFF;
+  background: #D98A2B;
+  border-color: #D98A2B;
 }
 
 .bd-chapter-read-action {
