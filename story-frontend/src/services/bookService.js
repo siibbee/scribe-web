@@ -143,6 +143,7 @@ const MOBILE_USER_API = `${BACKEND_URL}/api/mobile/user`;
 
 export const getAuthorAnalytics = ()                => axios.get(`${MOBILE_USER_API}/analytics`);
 export const getMySavedBooks    = ()                => axios.get(`${MOBILE_USER_API}/saved`);
+export const toggleSaveBook     = (storyId)         => axios.post(`${BACKEND_URL}/api/mobile/stories/${storyId}/save`);
 export const getMyComments      = ()                => axios.get(`${MOBILE_USER_API}/comments`);
 export const updateMyProfile    = (data)            => axios.put(`${MOBILE_USER_API}/profile`, data);
 export const toggleBookPublish  = (id, isPublished) => axios.put(`${MOBILE_USER_API}/story/${id}/publish`, { isPublished });

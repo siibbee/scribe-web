@@ -5,6 +5,8 @@ import {
   getBookById,
   getChaptersByBook,
   getStoryChapterLikes,
+  getMySavedBooks,
+  toggleSaveBook,
   getUserProfile,
   toggleFollowUser
 } from "../services/bookService";
@@ -36,6 +38,9 @@ export default function BookDetail() {
   const [chapterLikeCounts, setChapterLikeCounts] = useState({});
   const [likedChapterIds, setLikedChapterIds] = useState([]);
   const [totalChapterLikes, setTotalChapterLikes] = useState(0);
+
+  const [isSavedBook, setIsSavedBook] = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
 
   useEffect(() => {
     try {
@@ -81,6 +86,49 @@ export default function BookDetail() {
       active = false;
     };
   }, [id, currentUser?.id]);
+
+  useEffect(() => {
+    if (!currentUser?.id) {
+      setIsSavedBook(false);
+      return;
+    }
+    let active = true;
+    getMySavedBooks()
+      .then(({ data }) => {
+        if (!active) return;
+        const found = Array.isArray(data) && data.some((s) => String(s.id) === String(id));
+        setIsSavedBook(found);
+      })
+      .catch(() => {
+        if (active) setIsSavedBook(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, currentUser?.id]);
+
+  const handleToggleSaveBook = () => {
+    if (saveLoading) return;
+    requireAuth({
+      type: "read",
+      title: "Kitabı Kaydetmek İçin Giriş Yapın",
+      message: "Bu kitabı kaydedilenler listenize eklemek için lütfen giriş yapın veya ücretsiz üye olun.",
+      targetPath: `/books/${id}`,
+      onAuthorized: async () => {
+        setSaveLoading(true);
+        const prev = isSavedBook;
+        setIsSavedBook(!prev);
+        try {
+          const { data } = await toggleSaveBook(id);
+          setIsSavedBook(Boolean(data?.isSaved));
+        } catch {
+          setIsSavedBook(prev);
+        } finally {
+          setSaveLoading(false);
+        }
+      },
+    });
+  };
 
   useEffect(() => {
     if (!book?.author_id) return;
@@ -181,6 +229,18 @@ export default function BookDetail() {
                 <span className="bd-stat-label">Beğeni</span>
               </div>
             </div>
+
+            <button
+              type="button"
+              className={`bd-save-book-btn ${isSavedBook ? "is-saved" : ""}`}
+              onClick={handleToggleSaveBook}
+              disabled={saveLoading}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={isSavedBook ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+              <span>{isSavedBook ? "Kaydedilenlerde" : "Kaydedilenlere Ekle"}</span>
+            </button>
 
             <button
               type="button"
