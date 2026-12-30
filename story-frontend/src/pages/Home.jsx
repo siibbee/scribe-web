@@ -144,7 +144,6 @@ export default function Home() {
     : [];
 
   const featuredBook = sortedByPopularity[0] || null;
-  const secondaryFeaturedBook = sortedByPopularity[1] || featuredBook || null;
 
   // İmza Keşif Rafı: Kalabalıkta kaybolmadan keşfedilmeyi bekleyen hikâyeler
   const eligibleBooks = books.filter((b) => (Number(b.chapter_count) || 0) >= 1);
@@ -419,13 +418,6 @@ export default function Home() {
       {/* KALDIĞIN YERDEN DEVAM ET */}
       {lastRead && lastRead.bookId && (
         <section className="reading-desk-section">
-          <div className="reading-desk-header">
-            <div className="eyebrow-row">
-              <span className="eyebrow-label">KALDIĞIN YERDEN</span>
-            </div>
-            <span className="reading-desk-last-pill">Son okunan kitap</span>
-          </div>
-
           <div
             className="reading-desk-card"
             onClick={() =>
@@ -447,17 +439,21 @@ export default function Home() {
             </div>
 
             <div className="reading-desk-info">
-              <div className="reading-desk-top">
-                <div>
-                  <h3 className="reading-desk-title">{lastRead.bookTitle}</h3>
-                  <p className="reading-desk-author">{lastRead.authorName || "Scribe Yazarı"}</p>
-                </div>
-                <span className="reading-desk-chapter-pill">
-                  {lastRead.chapterTitle || `Bölüm ${lastRead.chapterOrder || 1}`}
-                </span>
-              </div>
+              <span className="reading-desk-eyebrow">KALDIĞIN YERDEN</span>
+              <h3 className="reading-desk-title">{lastRead.bookTitle}</h3>
+              <p className="reading-desk-author">
+                {lastRead.authorName || "Scribe Yazarı"}
+                {" · "}
+                {lastRead.chapterTitle || `Bölüm ${lastRead.chapterOrder || 1}`}
+              </p>
 
               <div className="reading-desk-progress-row">
+                <div className="reading-desk-track">
+                  <div
+                    className="reading-desk-fill"
+                    style={{ width: `${lastRead.progressPercent || 100}%` }}
+                  />
+                </div>
                 <div className="reading-desk-progress-labels">
                   <span className="reading-desk-percent">
                     %{lastRead.progressPercent || 100} ilerleme
@@ -468,20 +464,12 @@ export default function Home() {
                     </span>
                   )}
                 </div>
-                <div className="reading-desk-track">
-                  <div
-                    className="reading-desk-fill"
-                    style={{ width: `${lastRead.progressPercent || 100}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="reading-desk-actions">
-                <button type="button" className="reading-desk-resume-btn">
-                  <span>Kaldığın Yerden Devam Et</span>
-                </button>
               </div>
             </div>
+
+            <button type="button" className="reading-desk-resume-btn">
+              Okumaya Devam Et
+            </button>
           </div>
         </section>
       )}
@@ -697,68 +685,57 @@ export default function Home() {
             ariaLabel="Keşfedilmeyi bekleyen hikâyeler"
             watchKey={`${discoveryTab}-${activeDiscoveryBooks.length}`}
           >
-            {activeDiscoveryBooks.map((book) => {
-              const badgeLabel =
-                discoveryTab === "new_voices"
-                  ? "Yeni Kalem"
-                  : discoveryTab === "multi_chapter"
-                  ? `${book.chapter_count || 0} Bölüm`
-                  : "Keşif";
+            {activeDiscoveryBooks.map((book) => (
+              <div
+                key={`${discoveryTab}-${book.id}`}
+                className="discovery-card"
+                onClick={() => navigate(`/books/${book.id}`)}
+              >
+                <div className="discovery-cover-wrap">
+                  {getCoverUrl(book.cover_url) ? (
+                    <img
+                      src={getCoverUrl(book.cover_url)}
+                      alt={book.title}
+                      className="discovery-cover-img"
+                    />
+                  ) : (
+                    <div className="discovery-cover-placeholder">S.</div>
+                  )}
+                  <div className="book-cover-spine" />
+                  <div className="book-cover-page-edge" />
+                </div>
 
-              return (
-                <div
-                  key={`${discoveryTab}-${book.id}`}
-                  className="discovery-card"
-                  onClick={() => navigate(`/books/${book.id}`)}
-                >
-                  <div className="discovery-cover-wrap">
-                    {getCoverUrl(book.cover_url) ? (
-                      <img
-                        src={getCoverUrl(book.cover_url)}
-                        alt={book.title}
-                        className="discovery-cover-img"
-                      />
-                    ) : (
-                      <div className="discovery-cover-placeholder">S.</div>
-                    )}
-                    <div className="book-cover-spine" />
-                    <div className="book-cover-page-edge" />
-                  </div>
+                <div className="discovery-card-body">
+                  {book.category ? (
+                    <span className="book-card-genre-pill">
+                      {book.category.split("/")[0].trim()}
+                    </span>
+                  ) : (
+                    <span className="book-card-genre-pill">Kurgu</span>
+                  )}
 
-                  <div className="discovery-card-body">
-                    <div className="discovery-card-top">
-                      {book.category ? (
-                        <span className="book-card-genre-pill">
-                          {book.category.split("/")[0].trim()}
-                        </span>
-                      ) : (
-                        <span className="book-card-genre-pill">Kurgu</span>
-                      )}
-                      <span className="discovery-badge">{badgeLabel}</span>
-                    </div>
+                  <h3 className="discovery-card-title" title={book.title}>
+                    {book.title}
+                  </h3>
+                  <p className="discovery-card-author">
+                    {book.author_username || "Scribe Yazarı"}
+                  </p>
 
-                    <h3 className="discovery-card-title" title={book.title}>
-                      {book.title}
-                    </h3>
-                    <p className="discovery-card-author">
-                      {book.author_username || "Scribe Yazarı"}
-                    </p>
-
+                  {book.description?.trim() && (
                     <p className="discovery-card-excerpt">
-                      {book.description?.trim() ||
-                        "Scribe’da yayınlanan bu özgün hikâyenin ilk bölümünü hemen keşfet."}
+                      {book.description.trim()}
                     </p>
+                  )}
 
-                    <div className="discovery-card-footer">
-                      <span className="book-card-chapters">
-                        {book.chapter_count || 1} Bölüm
-                      </span>
-                      <span className="discovery-card-cta">Hikâyeyi Oku</span>
-                    </div>
+                  <div className="discovery-card-footer">
+                    <span className="book-card-chapters">
+                      {book.chapter_count || 1} Bölüm
+                    </span>
+                    <span className="discovery-card-cta">Oku</span>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </HorizontalShelf>
         </section>
       )}
@@ -791,6 +768,7 @@ export default function Home() {
             >
               {authors.map((author, index) => {
                 const initial = (author.username || "Y")[0].toUpperCase();
+                const avatarSrc = getCoverUrl(author.avatar_url || author.avatar);
                 return (
                   <div
                     key={author.id}
@@ -800,18 +778,18 @@ export default function Home() {
                     <div className="author-avatar-wrap">
                       <div className="author-avatar-ring">
                         <div className={`author-avatar-circle avatar-gradient-${index % 5}`}>
-                          <span>{initial}</span>
+                          {avatarSrc ? (
+                            <img src={avatarSrc} alt={author.username} />
+                          ) : (
+                            <span>{initial}</span>
+                          )}
                         </div>
                       </div>
-                      {index < 3 && (
-                        <span className="author-top-badge" title="Öne Çıkan Yazar">#{index + 1}</span>
-                      )}
                     </div>
                     <h4 className="author-strip-name" title={author.username}>{author.username}</h4>
                     <span className="author-strip-books">
                       {author.book_count || 1} Kitap
                     </span>
-                    <span className="author-strip-link">Profili Gör</span>
                   </div>
                 );
               })}
@@ -824,15 +802,9 @@ export default function Home() {
       <section className="latest">
         <div className="section-header-row">
           <div>
-            <div className="eyebrow-row">
-              <span className="eyebrow-label">YENİ BÖLÜMLER</span>
-            </div>
             <h2>Son Eklenen Bölümler</h2>
             <p className="section-subtitle">Yeni yayınlanan bölümlere göz atın</p>
           </div>
-          {latestChapters.length > 0 && (
-            <span className="section-count-pill">{latestChapters.length} Bölüm</span>
-          )}
         </div>
 
         {chaptersLoading && latestChapters.length === 0 ? (
@@ -908,193 +880,36 @@ export default function Home() {
         )}
       </section>
 
-      {/* MOBİL UYGULAMA (GOOGLE PLAY) */}
+      {/* MOBİL UYGULAMA (KOMPAKT & SAKİN EDİTÖRYAL BANNER) */}
       <section className="mobile-app-section">
-        <div className="mobile-app-card">
-          <div className="app-card-glow-left" />
-          <div className="app-card-glow-right" />
-
-          <div className="mobile-app-grid">
-            {/* Sol İçerik */}
-            <div className="mobile-app-content">
-              <div className="mobile-app-badge">
-                <span className="mobile-badge-dot" />
-                <span>Mobil Uygulama</span>
-              </div>
-
-              <h2 className="mobile-app-title">
-                Scribe Stories <span className="mobile-title-highlight">Cebinizde</span>
-              </h2>
-
-              <p className="mobile-app-desc">
-                Web'de başladığınız bir kitaba Android uygulamasında kaldığınız yerden devam edin. Reklamsız, kesintisiz okuma deneyimi ve yeni bölüm bildirimleriyle hikayeleriniz her zaman yanınızda.
-              </p>
-
-              <div className="mobile-feature-list">
-                <div className="mobile-feature-item">
-                  <span className="feature-icon-svg">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                    </svg>
-                  </span>
-                  <div>
-                    <h4>Yeni Bölüm Bildirimleri</h4>
-                    <p>Takip ettiğiniz kitaplara yeni bölüm eklendiğinde anında haberdar olun</p>
-                  </div>
-                </div>
-
-                <div className="mobile-feature-item">
-                  <span className="feature-icon-svg">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                    </svg>
-                  </span>
-                  <div>
-                    <h4>Gece Modu ve Rahat Okuma</h4>
-                    <p>Gözü yormayan koyu tema ile uzun süreli okuma konforu</p>
-                  </div>
-                </div>
-
-                <div className="mobile-feature-item">
-                  <span className="feature-icon-svg">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
-                    </svg>
-                  </span>
-                  <div>
-                    <h4>Web ve Mobil Senkronizasyon</h4>
-                    <p>İster bilgisayardan ister telefondan bölüm yazın ve yayınlayın</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mobile-app-cta-wrap">
-                <a
-                  href={getGooglePlayUrl("mobile_section")}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="google-play-badge-button"
-                  aria-label="Scribe Stories uygulamasını Google Play'den indir"
-                  title="Google Play'den İndir — Scribe Stories"
-                >
-                  <svg className="gp-icon" viewBox="0 0 24 24" width="28" height="28">
-                    <path fill="#4285F4" d="M3.6 1.7L13.8 12 3.6 22.3c-.4-.3-.6-.8-.6-1.5V3.2c0-.7.2-1.2.6-1.5z"/>
-                    <path fill="#FBBC05" d="M17.2 8.6L13.8 12l3.4 3.4 3.9-2.2c1.3-.7 1.3-2 0-2.8l-3.9-1.8z"/>
-                    <path fill="#34A853" d="M3.6 22.3l10.2-10.3 3.4 3.4-11.8 6.6c-.6.3-1.2.3-1.8.3z"/>
-                    <path fill="#EA4335" d="M3.6 1.7c.6 0 1.2 0 1.8.3l11.8 6.6-3.4 3.4L3.6 1.7z"/>
-                  </svg>
-                  <div className="gp-text">
-                    <span className="gp-sub">ANDROID UYGULAMASI</span>
-                    <span className="gp-main">Google Play&apos;den İndir</span>
-                  </div>
-                </a>
-              </div>
-            </div>
-
-            {/* Sağ Görsel: Scribe Mobil Uygulama Ekran Mockup'ı */}
-            <div className="mobile-app-visual">
-              <div className="phone-mockup-frame">
-                <div className="phone-notch">
-                  <div className="phone-camera" />
-                  <div className="phone-speaker" />
-                </div>
-
-                <div className="phone-screen-content">
-                  {/* Mobil HomeHeader */}
-                  <div className="phone-app-header">
-                    <div className="phone-user-row">
-                      <div className="phone-avatar-ring">
-                        <div className="phone-avatar-circle">S</div>
-                      </div>
-                      <div>
-                        <span className="phone-eyebrow">SCRIBE</span>
-                        <span className="phone-greeting">Merhaba, Okur</span>
-                      </div>
-                    </div>
-                    <span className="phone-bell-btn">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                      </svg>
-                    </span>
-                  </div>
-
-                  {/* Mobil Okuma Masan (Dark Espresso Card) */}
-                  <div className="phone-espresso-card">
-                    <div className="phone-espresso-cover">
-                      {featuredBook && getCoverUrl(featuredBook.cover_url) ? (
-                        <img
-                          src={getCoverUrl(featuredBook.cover_url)}
-                          alt={featuredBook.title}
-                          className="phone-cover-img"
-                        />
-                      ) : (
-                        <span>S.</span>
-                      )}
-                    </div>
-                    <div className="phone-espresso-info">
-                      <span className="phone-espresso-tag">SON OKUNAN</span>
-                      <h5>{featuredBook ? featuredBook.title : "Gecenin Külleri"}</h5>
-                      <p>{featuredBook ? featuredBook.author_username : "Scribe Yazarı"}</p>
-                      <div className="phone-progress-bar">
-                        <div className="phone-progress-fill" />
-                      </div>
-                      <span className="phone-resume-btn">Devam Et</span>
-                    </div>
-                  </div>
-
-                  {/* Mobil Kategori Çipleri */}
-                  <div className="phone-chips-row">
-                    <span className="phone-chip active">• Tümü</span>
-                    <span className="phone-chip">Romantizm</span>
-                    <span className="phone-chip">Fantastik</span>
-                  </div>
-
-                  {/* Mobil Keşif Rafı Kartı */}
-                  <div className="phone-book-preview">
-                    <div className="phone-book-cover-mock">
-                      {secondaryFeaturedBook && getCoverUrl(secondaryFeaturedBook.cover_url) ? (
-                        <img
-                          src={getCoverUrl(secondaryFeaturedBook.cover_url)}
-                          alt={secondaryFeaturedBook.title}
-                          className="phone-cover-img"
-                        />
-                      ) : (
-                        <span className="phone-book-letter">S.</span>
-                      )}
-                    </div>
-                    <div className="phone-book-meta">
-                      <span className="phone-genre-mini">
-                        {secondaryFeaturedBook?.category
-                          ? secondaryFeaturedBook.category.split("/")[0].trim().toUpperCase()
-                          : "ROMAN"}
-                      </span>
-                      <h5>{secondaryFeaturedBook ? secondaryFeaturedBook.title : "Öne Çıkan Eser"}</h5>
-                      <p>{secondaryFeaturedBook?.author_username || "Scribe Yazarı"}</p>
-                    </div>
-                  </div>
-
-                  {/* Mobil BottomNavBar */}
-                  <div className="phone-bottom-nav">
-                    <span className="active">Ana Sayfa</span>
-                    <span>Keşfet</span>
-                    <span>Yaz</span>
-                    <span>Kitaplık</span>
-                    <span>Profil</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phone-floating-pill pill-top">
-                <span>Gece Modu</span>
-              </div>
-              <div className="phone-floating-pill pill-bottom">
-                <span>Web & Mobil</span>
-              </div>
-            </div>
+        <div className="mobile-app-compact">
+          <div className="mobile-app-compact-copy">
+            <span className="mobile-app-compact-eyebrow">ANDROID UYGULAMASI</span>
+            <h2>Scribe Stories Cebinizde</h2>
+            <p>
+              Web&apos;de başladığın hikâyeye Android&apos;de kaldığın yerden, reklamsız devam et.
+            </p>
           </div>
+
+          <a
+            href={getGooglePlayUrl("mobile_section")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="google-play-badge-button"
+            aria-label="Scribe Stories uygulamasını Google Play'den indir"
+            title="Google Play'den İndir — Scribe Stories"
+          >
+            <svg className="gp-icon" viewBox="0 0 24 24" width="26" height="26">
+              <path fill="#4285F4" d="M3.6 1.7L13.8 12 3.6 22.3c-.4-.3-.6-.8-.6-1.5V3.2c0-.7.2-1.2.6-1.5z"/>
+              <path fill="#FBBC05" d="M17.2 8.6L13.8 12l3.4 3.4 3.9-2.2c1.3-.7 1.3-2 0-2.8l-3.9-1.8z"/>
+              <path fill="#34A853" d="M3.6 22.3l10.2-10.3 3.4 3.4-11.8 6.6c-.6.3-1.2.3-1.8.3z"/>
+              <path fill="#EA4335" d="M3.6 1.7c.6 0 1.2 0 1.8.3l11.8 6.6-3.4 3.4L3.6 1.7z"/>
+            </svg>
+            <div className="gp-text">
+              <span className="gp-sub">ANDROID UYGULAMASI</span>
+              <span className="gp-main">Google Play&apos;den İndir</span>
+            </div>
+          </a>
         </div>
       </section>
 
