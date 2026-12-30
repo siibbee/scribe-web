@@ -1,0 +1,333 @@
+/* src/pages/library.css — Scribe Kitaplığım */
+
+.lib-page {
+  min-height: calc(100vh - 76px);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  padding: 40px 24px 80px;
+}
+
+.lib-container {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.lib-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 32px;
+}
+
+.lib-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--primary-color);
+  margin-bottom: 6px;
+}
+
+.lib-title {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 800;
+  margin: 0 0 6px;
+  line-height: 1.18;
+}
+
+.lib-subtitle {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.lib-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.lib-section-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+/* ── Kaldığın Yerden Devam Et ── */
+.lib-continue-section {
+  margin-bottom: 40px;
+}
+
+.lib-continue-card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.lib-continue-card:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-2px);
+}
+
+.lib-continue-cover {
+  width: 52px;
+  height: 78px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--primary-color);
+  color: #FAF6F0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lib-continue-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lib-continue-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.lib-continue-meta h3 {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-continue-meta p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.lib-continue-btn {
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--primary-color);
+  color: #FAF6F0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Kaydedilenler Izgarası ── */
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 24px;
+}
+
+.lib-card {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.lib-card:hover {
+  transform: translateY(-4px);
+}
+
+.lib-card-cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.lib-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lib-card-fallback {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--primary-color);
+}
+
+.lib-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.lib-card-genre {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--primary-color);
+}
+
+.lib-card-body h3 {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.lib-card-author {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.lib-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+}
+
+.lib-remove-btn {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 2px 6px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.lib-remove-btn:hover:not(:disabled) {
+  color: var(--error-color, #C93B2B);
+  background: var(--error-light, #FDF2F0);
+}
+
+/* ── Boş Durum ── */
+.lib-empty {
+  padding: 64px 20px;
+  text-align: center;
+}
+
+.lib-spinner {
+  width: 30px;
+  height: 30px;
+  border: 2.5px solid var(--border-color);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: libSpin 0.7s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes libSpin {
+  to { transform: rotate(360deg); }
+}
+
+.lib-empty-card {
+  text-align: center;
+  padding: 56px 24px;
+  border: 1px dashed var(--border-color);
+  border-radius: 16px;
+  background: var(--card-bg);
+}
+
+.lib-empty-monogram {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--bg-selected);
+  color: var(--primary-color);
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.lib-empty-card h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.lib-empty-card p {
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  max-width: 440px;
+  margin: 0 auto 24px;
+  line-height: 1.6;
+}
+
+.lib-primary-btn {
+  padding: 11px 22px;
+  border-radius: 10px;
+  background: var(--primary-color);
+  color: #FAF6F0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lib-primary-btn:hover {
+  background: var(--primary-hover);
+}
+
+@media (max-width: 640px) {
+  .lib-page {
+    padding: 28px 16px 64px;
+  }
+  .lib-title {
+    font-size: 27px;
+  }
+  .lib-continue-card {
+    flex-wrap: wrap;
+  }
+  .lib-continue-btn {
+    width: 100%;
+    text-align: center;
+  }
+  .lib-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+}

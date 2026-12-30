@@ -20,6 +20,7 @@ import Terms from "./pages/Terms";
 import About from "./pages/About";
 import AdminDashboard from "./pages/AdminDashboard";
 import WriterStudio from "./pages/WriterStudio";
+import Library from "./pages/Library";
 
 export default function App() {
   return (
@@ -34,6 +35,7 @@ export default function App() {
         
         <Route path="/add-book" element={<ProtectedRoute><AddBook /></ProtectedRoute>} />
         <Route path="/studio" element={<ProtectedRoute><WriterStudio /></ProtectedRoute>} />
+        <Route path="/library" element={<ProtectedRoute><Library /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>}/>
         <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/books/:bookId/add-chapter" element={<ProtectedRoute><AddChapter /></ProtectedRoute>} />

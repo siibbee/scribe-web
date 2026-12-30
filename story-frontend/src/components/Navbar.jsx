@@ -140,8 +140,8 @@ export default function Navbar() {
             {currentUser && (
               <button
                 type="button"
-                className={`header-nav-pill ${isActive("/profile") && searchParams.get("tab") === "kaydedilenler" ? "active" : ""}`}
-                onClick={() => navigate("/profile?tab=kaydedilenler")}
+                className={`header-nav-pill ${isActive("/library") ? "active" : ""}`}
+                onClick={() => navigate("/library")}
               >
                 Kitaplığım
               </button>
@@ -309,8 +309,8 @@ export default function Navbar() {
           </p>
           {currentUser && (
             <p
-              className={isActive("/profile") && searchParams.get("tab") === "kaydedilenler" ? "active" : ""}
-              onClick={() => { setMenuOpen(false); navigate("/profile?tab=kaydedilenler"); }}
+              className={isActive("/library") ? "active" : ""}
+              onClick={() => { setMenuOpen(false); navigate("/library"); }}
             >
               <span>Kitaplığım</span>
             </p>
@@ -350,7 +350,7 @@ export default function Navbar() {
             <>
               <div className="side-divider"></div>
               <p
-                className={isActive("/profile") && searchParams.get("tab") !== "kaydedilenler" ? "active" : ""}
+                className={isActive("/profile") ? "active" : ""}
                 onClick={() => { setMenuOpen(false); navigate("/profile"); }}
               >
                 <span>Profilim</span>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, useRef, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import {
   getMyBooks,
@@ -14,7 +14,6 @@ import {
 import { getCoverUrl, formatUploadError } from "../utils/coverHelper";
 import ChapterCountdownWidget from "../components/ChapterCountdownWidget";
 import AuthorAnalyticsWeb from "../components/AuthorAnalyticsWeb";
-import AuthorBoard from "../components/AuthorBoard";
 import ShareCardModal from "../components/ShareCardModal";
 import Footer from "../components/Footer";
 import "./writerStudio.css";
@@ -51,8 +50,20 @@ export default function WriterStudio() {
   const { user } = useContext(AuthContext);
   const currentUser = user?.user || user;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState("eserler");
+  const VALID_WS_TABS = ["eserler", "takvim", "istatistikler"];
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(
+    VALID_WS_TABS.includes(tabParam) ? tabParam : "eserler"
+  );
+
+  useEffect(() => {
+    const t = searchParams.get("tab");
+    if (t && VALID_WS_TABS.includes(t)) {
+      setActiveTab(t);
+    }
+  }, [searchParams]);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -332,7 +343,7 @@ export default function WriterStudio() {
             </div>
           </header>
 
-          {/* 4 Odaklanmış Çalışma Masası Sekmesi */}
+          {/* 3 Odaklanmış Çalışma Masası Sekmesi */}
           <nav className="ws-tabs" aria-label="Yazar Stüdyosu Sekmeleri">
             <button
               type="button"
@@ -354,13 +365,6 @@ export default function WriterStudio() {
               onClick={() => setActiveTab("istatistikler")}
             >
               İstatistikler
-            </button>
-            <button
-              type="button"
-              className={`ws-tab ${activeTab === "pano" ? "active" : ""}`}
-              onClick={() => setActiveTab("pano")}
-            >
-              Okur Panosu
             </button>
           </nav>
 
@@ -605,23 +609,6 @@ export default function WriterStudio() {
                     </button>
                   </div>
                 )}
-              </section>
-            )}
-
-            {activeTab === "pano" && (
-              <section className="ws-panel-clean">
-                <div className="ws-panel-intro">
-                  <h2>Okur Panosu &amp; Duyurular</h2>
-                  <p>
-                    Okurlarına yeni bölüm haberlerini duyurabilir, gelen soru ve yorumları tek yerden yanıtlayabilirsin.
-                  </p>
-                </div>
-                <AuthorBoard
-                  ownerId={currentUser?.id}
-                  ownerName={displayName}
-                  isOwner={true}
-                  onNotify={showToast}
-                />
               </section>
             )}
           </main>
