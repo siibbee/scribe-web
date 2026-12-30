@@ -70,10 +70,99 @@
   z-index: 2;
 }
 
-/* ================= HERO BANNER (EDİTÖRYAL KOYU ESPRESSO) ================= */
+/* ================= ÜYE KARŞILAMA ŞERİDİ (GİRİŞ YAPMIŞ KULLANICI) ================= */
+.home-member-strip-wrap {
+  width: 100%;
+  max-width: var(--container-max-width, 1380px);
+  margin: 0 auto;
+  padding: 26px 32px 6px;
+  box-sizing: border-box;
+}
+
+.home-member-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border-color, #E8DDD1);
+}
+
+.home-member-title {
+  font-family: var(--font-serif, "Playfair Display", Georgia, serif);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary, #1E1511);
+  margin: 0 0 2px;
+  line-height: 1.2;
+}
+
+.home-member-sub {
+  font-size: 14px;
+  color: var(--text-secondary, #65544B);
+  margin: 0;
+}
+
+.home-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-member-btn {
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-family: var(--font-sans, "Inter", sans-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.home-member-btn.secondary {
+  background: var(--card-bg, #FFFFFF);
+  color: var(--text-primary, #1E1511);
+  border-color: var(--border-color, #E8DDD1);
+}
+
+.home-member-btn.secondary:hover {
+  border-color: var(--primary-color, #9E3E28);
+  color: var(--primary-color, #9E3E28);
+}
+
+.home-member-btn.primary {
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  border-color: var(--primary-color, #9E3E28);
+}
+
+.home-member-btn.primary:hover {
+  background: var(--primary-hover, #782B19);
+  border-color: var(--primary-hover, #782B19);
+}
+
+@media (max-width: 640px) {
+  .home-member-strip-wrap {
+    padding: 18px 16px 4px;
+  }
+  .home-member-title {
+    font-size: 23px;
+  }
+  .home-member-actions {
+    width: 100%;
+  }
+  .home-member-btn {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+/* ================= HERO BANNER (KOMPAKT & SAKİN VİTRİN) ================= */
 .hero-banner-section {
   width: 100%;
-  padding: 24px 32px 12px;
+  padding: 20px 32px 10px;
   max-width: var(--container-max-width, 1380px);
   margin: 0 auto;
   box-sizing: border-box;
@@ -82,13 +171,13 @@
 .hero-banner {
   position: relative;
   width: 100%;
-  border-radius: 32px;
+  border-radius: 24px;
   border: 1px solid #782B19;
-  background: linear-gradient(135deg, #782B19 0%, #9E3E28 50%, #BC563E 100%);
+  background: linear-gradient(135deg, #782B19 0%, #9E3E28 100%);
   color: #FAF6F0;
-  padding: 56px 64px;
+  padding: 38px 46px;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(120, 43, 25, 0.28);
+  box-shadow: 0 10px 28px rgba(120, 43, 25, 0.18);
 }
 
 .hero-banner-inner {
@@ -161,12 +250,12 @@
 
 .banner-title {
   font-family: var(--font-serif, "Playfair Display", Georgia, serif);
-  font-size: 46px;
-  line-height: 1.16;
+  font-size: 38px;
+  line-height: 1.18;
   font-weight: 800;
   color: #FAF6F0;
-  margin-bottom: 16px;
-  letter-spacing: -0.6px;
+  margin-bottom: 14px;
+  letter-spacing: -0.5px;
 }
 
 .banner-title-gradient {
@@ -949,24 +1038,24 @@
 
 .book-card {
   flex-shrink: 0;
-  width: 204px;
-  border-radius: 20px;
+  width: 192px;
+  border-radius: 14px;
   overflow: hidden;
   position: relative;
   cursor: pointer;
   background: var(--card-bg, #FFFFFF);
   border: 1px solid var(--border-color, #E8DDD1);
-  padding: 10px;
-  box-shadow: 0 5px 14px rgba(30, 21, 17, 0.05);
-  transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  padding: 9px;
+  box-shadow: 0 2px 8px rgba(30, 21, 17, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .book-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 16px 32px rgba(30, 21, 17, 0.12), 0 0 18px rgba(158, 62, 40, 0.14);
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(30, 21, 17, 0.09);
   border-color: var(--primary-color, #9E3E28);
 }
 
@@ -974,10 +1063,10 @@
   position: relative;
   width: 100%;
   aspect-ratio: 2/3;
-  border-radius: 13px;
+  border-radius: 9px;
   overflow: hidden;
   background: var(--bg-secondary, #F1E8DD);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .book-card:hover .book-cover-img {

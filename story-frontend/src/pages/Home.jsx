@@ -35,6 +35,11 @@ const CATEGORY_ITEMS = [
 
 export default function Home() {
   const { user, requireAuth } = useContext(AuthContext);
+  const currentUser = user?.user || user;
+  const rawName = currentUser?.authorName || currentUser?.username || currentUser?.name || "";
+  const memberDisplayName = rawName.includes("@")
+    ? rawName.split("@")[0].replace(/[._-]/g, " ")
+    : rawName.trim() || "Okur";
   const navigate = useNavigate();
   const {
     preview: hoverPreview,
@@ -252,174 +257,180 @@ export default function Home() {
 
   return (
     <div className="home">
-      {/* HERO BANNER — SCRIBE EDİTÖRYAL ESPRESSO VİTRİN */}
-      <section className="hero-banner-section">
-        <div className="hero-banner">
-          <div className="banner-glow banner-glow-left" />
-          <div className="banner-glow banner-glow-right" />
-
-          <div className="hero-banner-inner">
-            {/* Sol İçerik */}
-            <div className="hero-banner-content">
-              <div className="banner-badge">
-                <span className="badge-monogram">S.</span>
-                <span>SCRIBE STORIES · YERLİ HİKÂYE PLATFORMU</span>
-              </div>
-
-              <h1 className="banner-title">
-                Yeni Hikayelerin <span className="banner-title-gradient">Başlangıç Noktası</span>
-              </h1>
-
-              <p className="banner-desc">
-                Hikayeler okuyun, kendi kitabınızı yazın ve okurlarla paylaşın. Kaldığınız yerden hem web'de hem de mobilde devam edin.
-              </p>
-
-              <div className="banner-actions">
-                <button className="banner-btn-primary" onClick={handleStartReading}>
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-                  </svg>
-                  <span>Okumaya Başla</span>
-                </button>
-
-                <button className="banner-btn-outline" onClick={handleStartWriting}>
-                  <span>Kitap Yazmaya Başla</span>
-                </button>
-
-                <GooglePlayBadge variant="hero" />
-              </div>
-
-              <div className="banner-trust-strip" aria-label="Platform Özet Bilgileri">
-                <span>Ücretsiz &amp; Reklamsız</span>
-                <span>VPN&apos;siz Erişim</span>
-                <span>%100 Yazar Telifi</span>
-                <span>Web &amp; Mobil Senkronize</span>
-              </div>
+      {/* ÜST KARŞILAMA: Giriş Yapmış Üye İçin Kompakt Şerit / Ziyaretçi İçin Sakin Vitrin */}
+      {currentUser ? (
+        <section className="home-member-strip-wrap">
+          <div className="home-member-strip">
+            <div className="home-member-copy">
+              <h1 className="home-member-title">Merhaba, {memberDisplayName}</h1>
+              <p className="home-member-sub">Bugün hangi hikâyede kalalım?</p>
             </div>
-
-            {/* Sağ Görsel Vitrin (Mobil FeaturedCarousel & ContinueReadingCard Estetiği) */}
-            <div className="hero-banner-showcase">
-              <div className="showcase-card-wrapper">
-                {featuredBook ? (
-                  <div
-                    className="showcase-main-card clickable"
-                    onClick={() => navigate(`/books/${featuredBook.id}`)}
-                    title={`${featuredBook.title} kitabını incele`}
-                  >
-                    <div className="showcase-top-bar">
-                      <span className="showcase-pill">ÖNE ÇIKAN KİTAP</span>
-                      <span className="showcase-rank-badge">#1</span>
-                    </div>
-
-                    <div className="showcase-book-body">
-                      <div className="showcase-cover-3d">
-                        {getCoverUrl(featuredBook.cover_url) ? (
-                          <img
-                            src={getCoverUrl(featuredBook.cover_url)}
-                            alt={featuredBook.title}
-                            className="showcase-book-cover"
-                          />
-                        ) : (
-                          <div className="showcase-book-placeholder">S.</div>
-                        )}
-                        <div className="book-cover-spine" />
-                        <div className="book-cover-page-edge" />
-                      </div>
-
-                      <div className="showcase-book-details">
-                        <div className="showcase-tags-wrap">
-                          {featuredBook.category && (
-                            <span className="showcase-book-tag">{featuredBook.category}</span>
-                          )}
-                        </div>
-
-                        <h3 className="showcase-book-title">{featuredBook.title}</h3>
-
-                        <p className="showcase-book-author">
-                          {featuredBook.author_username || "Scribe Yazarı"}
-                        </p>
-
-                        {featuredBook.description && (
-                          <p className="showcase-book-summary">
-                            {featuredBook.description}
-                          </p>
-                        )}
-
-                        <div className="showcase-metrics-footer">
-                          <span className="showcase-metric-item">
-                            {(Number(featuredBook.chapter_count) || 0) > 0 ? (
-                              <>
-                                <strong>{featuredBook.chapter_count}</strong> Bölüm
-                              </>
-                            ) : (
-                              "Yeni Eser"
-                            )}
-                          </span>
-                          {(Number(featuredBook.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD && (
-                            <>
-                              <span className="showcase-metric-dot">•</span>
-                              <span className="showcase-metric-item">
-                                <strong>{featuredBook.read_count}</strong> Okunma
-                              </span>
-                            </>
-                          )}
-                          <span className="showcase-read-prompt">İncele</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="showcase-main-card">
-                    <div className="showcase-top-bar">
-                      <span className="showcase-pill">ÖNE ÇIKAN</span>
-                    </div>
-                    <div className="showcase-book-body">
-                      <div className="showcase-cover-3d">
-                        <div className="showcase-book-placeholder">S.</div>
-                        <div className="book-cover-spine" />
-                        <div className="book-cover-page-edge" />
-                      </div>
-                      <div className="showcase-book-details">
-                        <span className="showcase-book-tag">Roman</span>
-                        <h3 className="showcase-book-title">Sonsuz Sayfalar</h3>
-                        <p className="showcase-book-author">Scribe</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Yüzen Rozetler */}
-                <div className="floating-badge badge-top-right">
-                  <span className="badge-initial">S.</span>
-                  <div className="badge-text-group">
-                    <span className="badge-head">Senkronize</span>
-                    <span className="badge-sub">Web & Mobil</span>
-                  </div>
+            <div className="home-member-actions">
+              <button
+                type="button"
+                className="home-member-btn secondary"
+                onClick={() => navigate("/library")}
+              >
+                Kitaplığım
+              </button>
+              <button
+                type="button"
+                className="home-member-btn primary"
+                onClick={() => navigate("/studio")}
+              >
+                Yazar Stüdyosu
+              </button>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="hero-banner-section">
+          <div className="hero-banner">
+            <div className="hero-banner-inner">
+              {/* Sol İçerik */}
+              <div className="hero-banner-content">
+                <div className="banner-badge">
+                  <span className="badge-monogram">S.</span>
+                  <span>SCRIBE STORIES · YERLİ HİKÂYE PLATFORMU</span>
                 </div>
 
-                <div className="floating-badge badge-bottom-left">
-                  <span className="badge-initial">S.</span>
-                  <div className="badge-text-group">
-                    <span className="badge-head">Gece Modu</span>
-                    <span className="badge-sub">Rahat okuma</span>
-                  </div>
+                <h1 className="banner-title">
+                  Yeni Hikayelerin <span className="banner-title-gradient">Başlangıç Noktası</span>
+                </h1>
+
+                <p className="banner-desc">
+                  Hikayeler okuyun, kendi kitabınızı yazın ve okurlarla paylaşın. Kaldığınız yerden hem web&apos;de hem de mobilde devam edin.
+                </p>
+
+                <div className="banner-actions">
+                  <button className="banner-btn-primary" onClick={handleStartReading}>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                      <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                    </svg>
+                    <span>Okumaya Başla</span>
+                  </button>
+
+                  <button className="banner-btn-outline" onClick={handleStartWriting}>
+                    <span>Kitap Yazmaya Başla</span>
+                  </button>
+
+                  <GooglePlayBadge variant="hero" />
+                </div>
+
+                <div className="banner-trust-strip" aria-label="Platform Özet Bilgileri">
+                  <span>Ücretsiz &amp; Reklamsız</span>
+                  <span>VPN&apos;siz Erişim</span>
+                  <span>%100 Yazar Telifi</span>
+                  <span>Web &amp; Mobil Senkronize</span>
+                </div>
+              </div>
+
+              {/* Sağ Görsel Vitrin */}
+              <div className="hero-banner-showcase">
+                <div className="showcase-card-wrapper">
+                  {featuredBook ? (
+                    <div
+                      className="showcase-main-card clickable"
+                      onClick={() => navigate(`/books/${featuredBook.id}`)}
+                      title={`${featuredBook.title} kitabını incele`}
+                    >
+                      <div className="showcase-top-bar">
+                        <span className="showcase-pill">EDİTÖRÜN SEÇKİSİ</span>
+                      </div>
+
+                      <div className="showcase-book-body">
+                        <div className="showcase-cover-3d">
+                          {getCoverUrl(featuredBook.cover_url) ? (
+                            <img
+                              src={getCoverUrl(featuredBook.cover_url)}
+                              alt={featuredBook.title}
+                              className="showcase-book-cover"
+                            />
+                          ) : (
+                            <div className="showcase-book-placeholder">S.</div>
+                          )}
+                          <div className="book-cover-spine" />
+                          <div className="book-cover-page-edge" />
+                        </div>
+
+                        <div className="showcase-book-details">
+                          <div className="showcase-tags-wrap">
+                            {featuredBook.category && (
+                              <span className="showcase-book-tag">{featuredBook.category}</span>
+                            )}
+                          </div>
+
+                          <h3 className="showcase-book-title">{featuredBook.title}</h3>
+
+                          <p className="showcase-book-author">
+                            {featuredBook.author_username || "Scribe Yazarı"}
+                          </p>
+
+                          {featuredBook.description && (
+                            <p className="showcase-book-summary">
+                              {featuredBook.description}
+                            </p>
+                          )}
+
+                          <div className="showcase-metrics-footer">
+                            <span className="showcase-metric-item">
+                              {(Number(featuredBook.chapter_count) || 0) > 0 ? (
+                                <>
+                                  <strong>{featuredBook.chapter_count}</strong> Bölüm
+                                </>
+                              ) : (
+                                "Yeni Eser"
+                              )}
+                            </span>
+                            {(Number(featuredBook.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD && (
+                              <>
+                                <span className="showcase-metric-dot">•</span>
+                                <span className="showcase-metric-item">
+                                  <strong>{featuredBook.read_count}</strong> Okunma
+                                </span>
+                              </>
+                            )}
+                            <span className="showcase-read-prompt">İncele</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="showcase-main-card">
+                      <div className="showcase-top-bar">
+                        <span className="showcase-pill">EDİTÖRÜN SEÇKİSİ</span>
+                      </div>
+                      <div className="showcase-book-body">
+                        <div className="showcase-cover-3d">
+                          <div className="showcase-book-placeholder">S.</div>
+                          <div className="book-cover-spine" />
+                          <div className="book-cover-page-edge" />
+                        </div>
+                        <div className="showcase-book-details">
+                          <span className="showcase-book-tag">Roman</span>
+                          <h3 className="showcase-book-title">Sonsuz Sayfalar</h3>
+                          <p className="showcase-book-author">Scribe</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* KALDIĞIN YERDEN DEVAM ET */}
       {lastRead && lastRead.bookId && (
@@ -495,9 +506,6 @@ export default function Home() {
       <section className="library" id="library-section">
         <div className="library-header-row">
           <div>
-            <div className="eyebrow-row">
-              <span className="eyebrow-label">KÜTÜPHANE</span>
-            </div>
             <h2>Kütüphane</h2>
             <p className="library-subtitle">Farklı kategorilerdeki hikayeleri keşfedin</p>
           </div>
@@ -613,78 +621,61 @@ export default function Home() {
             ariaLabel="Kütüphane kitapları"
             watchKey={`${selectedCategory}-${inlineSearch}-${filteredBooks.length}`}
           >
-            {filteredBooks.map((book) => {
-              const popIndex = sortedByPopularity.findIndex((b) => b.id === book.id);
-              const isTopPick = popIndex >= 0 && popIndex < 3;
+            {filteredBooks.map((book) => (
+              <div
+                key={book.id}
+                className="book-card"
+                onMouseEnter={(e) => handleCardEnter(book, e)}
+                onMouseLeave={handleCardLeave}
+                onClick={() => {
+                  closePreview();
+                  navigate(`/books/${book.id}`);
+                }}
+              >
+                <div className="book-card-cover-wrap">
+                  {getCoverUrl(book.cover_url) ? (
+                    <img src={getCoverUrl(book.cover_url)} alt={book.title} className="book-cover-img" />
+                  ) : (
+                    <div className="book-cover-placeholder">S.</div>
+                  )}
+                  <div className="book-cover-spine" />
+                  <div className="book-cover-page-edge" />
+                </div>
 
-              return (
-                <div
-                  key={book.id}
-                  className="book-card"
-                  onMouseEnter={(e) => handleCardEnter(book, e)}
-                  onMouseLeave={handleCardLeave}
-                  onClick={() => {
-                    closePreview();
-                    navigate(`/books/${book.id}`);
-                  }}
-                >
-                  <div className="book-card-cover-wrap">
-                    {featuredBook && book.id === featuredBook.id ? (
-                      <span className="featured-week-card-badge" title="En çok okunan ve etkileşim alan kitap">
-                        #1 Haftanın Seçkisi
+                <div className="book-card-details">
+                  {book.category && (
+                    <div className="book-card-genre-row">
+                      <span className="book-card-genre-pill">
+                        {book.category.split("/")[0].trim()}
                       </span>
-                    ) : isTopPick ? (
-                      <span className="book-rank-badge">#{popIndex + 1} Seçki</span>
-                    ) : null}
-
-                    {getCoverUrl(book.cover_url) ? (
-                      <img src={getCoverUrl(book.cover_url)} alt={book.title} className="book-cover-img" />
-                    ) : (
-                      <div className="book-cover-placeholder">S.</div>
-                    )}
-                    <div className="book-cover-spine" />
-                    <div className="book-cover-page-edge" />
-                  </div>
-
-                  <div className="book-card-details">
-                    {book.category && (
-                      <div className="book-card-genre-row">
-                        <span className="book-card-genre-pill">
-                          {book.category.split("/")[0].trim()}
-                        </span>
-                      </div>
-                    )}
-
-                    <h3 className="book-card-title" title={book.title}>{book.title}</h3>
-
-                    <p className="book-card-author" title={book.author_username || "Anonim"}>
-                      <span>{book.author_username || "Anonim"}</span>
-                    </p>
-
-                    {book.description?.trim() && (
-                      <p className="book-card-excerpt">{book.description.trim()}</p>
-                    )}
-
-                    <div className="book-card-footer">
-                      <span className="book-card-chapters">
-                        {(Number(book.chapter_count) || 0) > 0 ? `${book.chapter_count} Bölüm` : "Yakında"}
-                      </span>
-                      {(Number(book.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD ? (
-                        <span className="book-card-reads" title={`${book.read_count} kez okundu`}>
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
-                          <span>{book.read_count}</span>
-                        </span>
-                      ) : (
-                        <span className="book-card-read-cta">Oku</span>
-                      )}
                     </div>
+                  )}
+
+                  <h3 className="book-card-title" title={book.title}>{book.title}</h3>
+
+                  <p className="book-card-author" title={book.author_username || "Anonim"}>
+                    <span>{book.author_username || "Anonim"}</span>
+                  </p>
+
+                  <div className="book-card-footer">
+                    <span className="book-card-chapters">
+                      {(Number(book.chapter_count) || 0) > 0 ? `${book.chapter_count} Bölüm` : "Yakında"}
+                    </span>
+                    {(Number(book.read_count) || 0) >= READ_COUNT_VISIBILITY_THRESHOLD ? (
+                      <span className="book-card-reads" title={`${book.read_count} kez okundu`}>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        <span>{book.read_count}</span>
+                      </span>
+                    ) : (
+                      <span className="book-card-read-cta">Oku</span>
+                    )}
                   </div>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </HorizontalShelf>
         )}
       </section>
@@ -694,9 +685,6 @@ export default function Home() {
         <section className="discovery-section" id="discovery-section">
           <div className="discovery-header-row">
             <div>
-              <div className="eyebrow-row">
-                <span className="eyebrow-label">SCRIBE KEŞİF VİTRİNİ</span>
-              </div>
               <h2>Keşfedilmeyi Bekleyenler</h2>
               <p className="section-subtitle">
                 Kalabalıkta kaybolmadan keşfedilmeyi bekleyen özgün hikâyeler
@@ -796,9 +784,6 @@ export default function Home() {
         <div className="featured-authors-inner">
           <div className="section-header-row">
             <div>
-              <div className="eyebrow-row">
-                <span className="eyebrow-label">YAZARLAR</span>
-              </div>
               <h2>Öne Çıkan Yazarlar</h2>
               <p className="section-subtitle">Toplulukta öne çıkan yazarları keşfedin</p>
             </div>
