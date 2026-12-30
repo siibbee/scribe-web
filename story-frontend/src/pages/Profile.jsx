@@ -58,6 +58,9 @@ export default function Profile() {
   const [error, setError] = useState(null);
   const [bookFilter, setBookFilter] = useState("all");
   const [publishBusyIds, setPublishBusyIds] = useState({});
+  const [moreTabOpen, setMoreTabOpen] = useState(false);
+  const [openBookMenuId, setOpenBookMenuId] = useState(null);
+  const moreTabRef = useRef(null);
 
   // Profil üst bilgileri & senkronize veriler
   const [profileInfo, setProfileInfo] = useState({
@@ -199,6 +202,20 @@ export default function Profile() {
   useEffect(() => {
     setBlockedList(getBlockedUsers());
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!moreTabOpen && !openBookMenuId) return;
+    const handleOutsideClick = (e) => {
+      if (moreTabOpen && moreTabRef.current && !moreTabRef.current.contains(e.target)) {
+        setMoreTabOpen(false);
+      }
+      if (openBookMenuId && !e.target.closest(".profile-card-menu-wrap")) {
+        setOpenBookMenuId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [moreTabOpen, openBookMenuId]);
 
   // Toplam istatistikler
   const totalReads = Math.max(
@@ -608,9 +625,21 @@ export default function Profile() {
   };
 
   const scrollToAnalytics = () => {
-    const el = document.getElementById("analytics-section");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveTab("istatistikler");
+    setMoreTabOpen(false);
+    setTimeout(() => {
+      const el = document.getElementById("profile-content-anchor");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
   };
+
+  const MORE_TABS = [
+    { id: "yorumlarim", label: `Yorumlarım (${myComments.length})` },
+    { id: "takipciler", label: `Takipçiler (${followersList.length})` },
+    { id: "takip", label: `Takip Edilenler (${followingList.length})` },
+    { id: "engellenenler", label: `Engellenenler (${blockedList.length})` },
+  ];
+  const activeMoreTab = MORE_TABS.find((t) => t.id === activeTab);
 
   const displayInitial = (profileInfo.username || "S").charAt(0).toUpperCase();
 
@@ -769,83 +798,74 @@ export default function Profile() {
           </div>
         </section>
 
-        {/* Yazar Analitik & Haftalık Okur Grafiği */}
-        {books.length > 0 || analyticsLoading ? (
-          <AuthorAnalyticsWeb
-            analytics={analytics}
-            loading={analyticsLoading}
-            totalReads={totalReads}
-            publishedCount={publishedCount}
-            draftCount={draftCount}
-          />
-        ) : (
-          <section className="profile-analytics-empty-wrap">
-            <div className="profile-analytics-empty">
-              <div>
-                <h3>Okur grafiklerin burada görünecek</h3>
-                <p>İlk kitabını yayınladığında haftalık okunma sayıları, tamamlanma oranı ve beğeni etkileşimlerin otomatik olarak takip edilir.</p>
-              </div>
+        {/* Sekmeler (4 Ana Sekme + Diğer Açılır Menüsü) */}
+        <div className="profile-tabs-wrap">
+          <div className="profile-tabs-inner">
+            <div className="profile-tabs">
               <button
-                type="button"
-                className="profile-new-book-btn"
-                onClick={() => navigate("/add-book")}
+                className={`profile-tab ${activeTab === "kitaplik" ? "active" : ""}`}
+                onClick={() => { setActiveTab("kitaplik"); setMoreTabOpen(false); }}
               >
-                İlk Kitabını Oluştur
+                Eserlerim ({books.length})
+              </button>
+              <button
+                className={`profile-tab ${activeTab === "pano" ? "active" : ""}`}
+                onClick={() => { setActiveTab("pano"); setMoreTabOpen(false); }}
+              >
+                Duyuru Panom
+              </button>
+              <button
+                className={`profile-tab ${activeTab === "kaydedilenler" ? "active" : ""}`}
+                onClick={() => { setActiveTab("kaydedilenler"); setMoreTabOpen(false); }}
+              >
+                Kaydedilenler ({savedBooks.length})
+              </button>
+              <button
+                className={`profile-tab ${activeTab === "istatistikler" ? "active" : ""}`}
+                onClick={() => { setActiveTab("istatistikler"); setMoreTabOpen(false); }}
+              >
+                İstatistikler
               </button>
             </div>
-          </section>
-        )}
 
-        {/* Sekmeler */}
-        <div className="profile-tabs-wrap">
-          <div className="profile-tabs">
-            <button
-              className={`profile-tab ${activeTab === "kitaplik" ? "active" : ""}`}
-              onClick={() => setActiveTab("kitaplik")}
-            >
-              Eserlerim ({books.length})
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "pano" ? "active" : ""}`}
-              onClick={() => setActiveTab("pano")}
-            >
-              Duyuru Panom
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "kaydedilenler" ? "active" : ""}`}
-              onClick={() => setActiveTab("kaydedilenler")}
-            >
-              Kaydedilenler ({savedBooks.length})
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "yorumlarim" ? "active" : ""}`}
-              onClick={() => setActiveTab("yorumlarim")}
-            >
-              Yorumlarım ({myComments.length})
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "takipciler" ? "active" : ""}`}
-              onClick={() => setActiveTab("takipciler")}
-            >
-              Takipçiler ({followersList.length})
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "takip" ? "active" : ""}`}
-              onClick={() => setActiveTab("takip")}
-            >
-              Takip Edilenler ({followingList.length})
-            </button>
-            <button
-              className={`profile-tab ${activeTab === "engellenenler" ? "active" : ""}`}
-              onClick={() => setActiveTab("engellenenler")}
-            >
-              Engellenenler ({blockedList.length})
-            </button>
+            <div className="profile-more-tab-wrap" ref={moreTabRef}>
+              <button
+                type="button"
+                className={`profile-tab profile-more-tab-btn ${activeMoreTab ? "active" : ""}`}
+                onClick={() => setMoreTabOpen((prev) => !prev)}
+                aria-expanded={moreTabOpen}
+                aria-haspopup="menu"
+              >
+                <span>{activeMoreTab ? activeMoreTab.label : "Diğer"}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              {moreTabOpen && (
+                <div className="profile-more-menu" role="menu">
+                  {MORE_TABS.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="menuitem"
+                      className={`profile-more-menu-item ${activeTab === tab.id ? "active" : ""}`}
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setMoreTabOpen(false);
+                      }}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {/* İçerik */}
-        <div className="profile-content">
+        <div className="profile-content" id="profile-content-anchor">
           {activeTab === "kitaplik" && (
             <>
               {books.length > 0 && (
@@ -931,41 +951,84 @@ export default function Profile() {
                           </div>
                         </div>
 
-                        {/* Kitap ve Bölüm Aksiyonları */}
+                        {/* Kitap ve Bölüm Aksiyonları (Sadeleştirilmiş) */}
                         <div className="profile-book-card-actions">
                           <button
                             type="button"
-                            className="profile-card-btn profile-card-btn-chapters"
-                            onClick={(e) => handleOpenChapters(e, book)}
-                            title="Bölümleri Yönet ve Bölüm Ekle"
+                            className="profile-card-btn profile-card-btn-add-chapter"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/books/${book.id}/add-chapter`);
+                            }}
+                            title="Bu kitaba yeni bölüm ekle"
                           >
-                            Bölümleri Yönet
+                            + Bölüm Ekle
                           </button>
-                          <button
-                            type="button"
-                            className={`profile-card-btn profile-card-btn-publish ${published ? "is-published" : ""}`}
-                            disabled={!!publishBusyIds[book.id]}
-                            onClick={(e) => handleTogglePublish(e, book)}
-                          >
-                            {published ? "Taslağa Al" : "Yayınla"}
-                          </button>
-                          <div className="profile-card-btn-subrow">
+                          <div className="profile-card-secondary-row">
                             <button
                               type="button"
-                              className="profile-card-btn profile-card-btn-edit"
-                              onClick={(e) => handleOpenEdit(e, book)}
-                              title="Kitabı Düzenle"
+                              className="profile-card-btn profile-card-btn-chapters"
+                              onClick={(e) => handleOpenChapters(e, book)}
+                              title="Bölümleri Yönet"
                             >
-                              Düzenle
+                              Bölümleri Yönet
                             </button>
-                            <button
-                              type="button"
-                              className="profile-card-btn profile-card-btn-delete"
-                              onClick={(e) => handleOpenDelete(e, book)}
-                              title="Kitabı Sil"
-                            >
-                              Sil
-                            </button>
+                            <div className="profile-card-menu-wrap">
+                              <button
+                                type="button"
+                                className="profile-card-menu-btn"
+                                aria-label="Diğer işlemler"
+                                aria-expanded={openBookMenuId === book.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenBookMenuId((prev) => (prev === book.id ? null : book.id));
+                                }}
+                              >
+                                ⋯
+                              </button>
+                              {openBookMenuId === book.id && (
+                                <div
+                                  className="profile-card-dropdown"
+                                  role="menu"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="profile-card-dropdown-item"
+                                    disabled={!!publishBusyIds[book.id]}
+                                    onClick={(e) => {
+                                      setOpenBookMenuId(null);
+                                      handleTogglePublish(e, book);
+                                    }}
+                                  >
+                                    {published ? "Taslağa Al" : "Yayına Al"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="profile-card-dropdown-item"
+                                    onClick={(e) => {
+                                      setOpenBookMenuId(null);
+                                      handleOpenEdit(e, book);
+                                    }}
+                                  >
+                                    Kitabı Düzenle
+                                  </button>
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    className="profile-card-dropdown-item danger"
+                                    onClick={(e) => {
+                                      setOpenBookMenuId(null);
+                                      handleOpenDelete(e, book);
+                                    }}
+                                  >
+                                    Kitabı Sil
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -983,6 +1046,32 @@ export default function Profile() {
               isOwner={true}
               onNotify={showToast}
             />
+          )}
+
+          {activeTab === "istatistikler" && (
+            books.length > 0 || analyticsLoading ? (
+              <AuthorAnalyticsWeb
+                analytics={analytics}
+                loading={analyticsLoading}
+                totalReads={totalReads}
+                publishedCount={publishedCount}
+                draftCount={draftCount}
+              />
+            ) : (
+              <div className="profile-analytics-empty">
+                <div>
+                  <h3>Okur grafiklerin burada görünecek</h3>
+                  <p>İlk kitabını yayınladığında haftalık okunma sayıları, tamamlanma oranı ve beğeni etkileşimlerin otomatik olarak takip edilir.</p>
+                </div>
+                <button
+                  type="button"
+                  className="profile-new-book-btn"
+                  onClick={() => navigate("/add-book")}
+                >
+                  İlk Kitabını Oluştur
+                </button>
+              </div>
+            )
           )}
 
           {activeTab === "kaydedilenler" && (

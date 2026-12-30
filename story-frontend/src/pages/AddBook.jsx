@@ -65,7 +65,7 @@ export default function AddBook() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (asDraft = false) => {
     if (!validate()) return;
     setLoading(true);
     try {
@@ -74,19 +74,27 @@ export default function AddBook() {
         const { data } = await uploadCover(coverFile);
         cover_url = data.url;
       }
-      await createBook({
+      const { data } = await createBook({
         title: form.title.trim(),
         description: form.description.trim(),
         category: form.category,
-        status: "active",
+        status: asDraft ? "draft" : "active",
         author_id: currentUser?.id,
         cover_url,
       });
-      showToast("success", "Kitap başarıyla eklendi");
-      setForm({ title: "", description: "", category: "" });
-      setCoverFile(null);
-      setCoverPreview(null);
-      setErrors({});
+      showToast(
+        "success",
+        asDraft
+          ? "Taslak kaydedildi, ilk bölüm ekranına yönlendiriliyorsunuz..."
+          : "Kitap oluşturuldu, 1. bölümü yazabilirsiniz!"
+      );
+      setTimeout(() => {
+        if (data?.id) {
+          navigate(`/books/${data.id}/add-chapter?welcome=1&draft=${asDraft ? "1" : "0"}`);
+        } else {
+          navigate("/profile");
+        }
+      }, 450);
     } catch (err) {
       console.error(err);
       showToast("error", formatUploadError(err, "Bir hata oluştu, tekrar deneyin"));
@@ -102,10 +110,22 @@ export default function AddBook() {
           Yazar Profiline Dön
         </button>
 
+        <div className="addbook-steps" aria-label="Kitap oluşturma adımları">
+          <div className="addbook-step active">
+            <span className="addbook-step-num">1</span>
+            <span>Kitap Bilgileri</span>
+          </div>
+          <span className="addbook-step-line" aria-hidden="true" />
+          <div className="addbook-step">
+            <span className="addbook-step-num">2</span>
+            <span>İlk Bölümü Yaz</span>
+          </div>
+        </div>
+
         <span className="addbook-eyebrow">YENİ KİTAP</span>
         <h1 className="addbook-title">Yeni Kitap Ekle</h1>
         <p className="addbook-subtitle">
-          Hikayenizin detaylarını girin ve okurlarla paylaşın.
+          Önce kitabının temel bilgilerini gir; kaydettiğin anda seni 1. bölüm yazma ekranına aktaracağız.
         </p>
 
         {/* Kapak Görseli */}
@@ -190,9 +210,24 @@ export default function AddBook() {
 
         <div className="addbook-divider" />
 
-        <button className="addbook-btn" onClick={handleSubmit} disabled={loading}>
-          {loading ? <><span className="addbook-spinner" /> Yayınlanıyor…</> : "Kitabı Kaydet ve Yayınla"}
-        </button>
+        <div className="addbook-actions-row">
+          <button
+            type="button"
+            className="addbook-btn addbook-btn-secondary"
+            onClick={() => handleSubmit(true)}
+            disabled={loading}
+          >
+            {loading ? "Kaydediliyor…" : "Taslak Olarak Kaydet"}
+          </button>
+          <button
+            type="button"
+            className="addbook-btn"
+            onClick={() => handleSubmit(false)}
+            disabled={loading}
+          >
+            {loading ? <><span className="addbook-spinner" /> Kaydediliyor…</> : "Yayınla ve 1. Bölümü Yaz"}
+          </button>
+        </div>
       </div>
 
       <div className={`addbook-toast ${toast.type} ${toast.show ? "show" : ""}`}>

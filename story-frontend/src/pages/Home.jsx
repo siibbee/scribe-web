@@ -99,6 +99,23 @@ export default function Home() {
     return false;
   };
 
+  const visibleCategories =
+    books.length === 0
+      ? CATEGORY_ITEMS.slice(0, 1)
+      : CATEGORY_ITEMS.filter(
+          (cat) => cat.id === "all" || books.some((b) => matchesCategory(b, cat.id))
+        );
+
+  useEffect(() => {
+    if (
+      selectedCategory !== "all" &&
+      books.length > 0 &&
+      !books.some((b) => matchesCategory(b, selectedCategory))
+    ) {
+      setSelectedCategory("all");
+    }
+  }, [books, selectedCategory]);
+
   const filteredBooks = books.filter((b) => {
     if (!matchesCategory(b, selectedCategory)) return false;
     if (inlineSearch.trim()) {
@@ -537,9 +554,9 @@ export default function Home() {
           surface="primary"
           compact
           ariaLabel="Kategoriler"
-          watchKey={books.length}
+          watchKey={`${books.length}-${visibleCategories.length}`}
         >
-          {CATEGORY_ITEMS.map((cat) => {
+          {visibleCategories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             const count = books.filter((b) => matchesCategory(b, cat.id)).length;
 
