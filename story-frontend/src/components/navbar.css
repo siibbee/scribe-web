@@ -156,9 +156,27 @@
   box-shadow: 0 3px 10px rgba(158, 62, 40, 0.24);
 }
 
-.header-nav-write {
+.header-nav-studio {
   color: var(--primary-color, #9E3E28);
   font-weight: 700;
+  border: 1px solid rgba(158, 62, 40, 0.24);
+  background: var(--bg-selected, #F6E6DC);
+}
+
+.header-nav-studio:hover {
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  border-color: var(--primary-color, #9E3E28);
+}
+
+.header-nav-studio.active {
+  background: var(--primary-color, #9E3E28);
+  color: #FAF6F0;
+  border-color: var(--primary-color, #9E3E28);
+}
+
+.header-mobile-menu-btn {
+  display: none;
 }
 
 .nav-write-wrap {
@@ -880,6 +898,9 @@
 @media (max-width: 900px) {
   .header-center-nav {
     display: none;
+  }
+  .header-mobile-menu-btn {
+    display: inline-flex;
   }
 }
 

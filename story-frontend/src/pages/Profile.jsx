@@ -1,5 +1,5 @@
 import { useState, useEffect, useContext, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 import {
   getMyBooks,
@@ -51,8 +51,29 @@ export default function Profile() {
   const { user, updateUser } = useContext(AuthContext);
   const currentUser = user?.user || user;
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState("kitaplik");
+  const VALID_TABS = [
+    "kitaplik",
+    "pano",
+    "kaydedilenler",
+    "istatistikler",
+    "yorumlarim",
+    "takipciler",
+    "takip",
+    "engellenenler",
+  ];
+  const initialTabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(
+    VALID_TABS.includes(initialTabParam) ? initialTabParam : "kitaplik"
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get("tab");
+    if (tabParam && VALID_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -706,6 +727,13 @@ export default function Profile() {
               )}
 
               <div className="profile-hero-actions">
+                <button
+                  type="button"
+                  className="profile-new-book-btn"
+                  onClick={() => navigate("/studio")}
+                >
+                  Yazar Stüdyosu
+                </button>
                 <button
                   type="button"
                   className="profile-secondary-btn"

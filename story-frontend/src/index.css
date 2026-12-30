@@ -30,6 +30,8 @@ body[data-theme='light'] {
   --crimson-color: #D9383A;     /* Beğeni Kırmızısı */
   --success-color: #2E6F4E;
   --success-light: #EAF4EE;
+  --olive-color: #68745F;
+  --olive-light: rgba(104, 116, 95, 0.13);
   --error-color: #C93B2B;
   --error-light: #FDF2F0;
 
@@ -71,6 +73,8 @@ body.dark {
   --crimson-color: #EF5350;
   --success-color: #4CAF7D;
   --success-light: rgba(46, 111, 78, 0.2);
+  --olive-color: #8EA082;
+  --olive-light: rgba(142, 160, 130, 0.18);
   --error-color: #EF6C5E;
   --error-light: rgba(201, 59, 43, 0.2);
 

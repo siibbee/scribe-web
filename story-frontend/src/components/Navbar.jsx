@@ -1,4 +1,4 @@
-import { useContext, useState, useEffect, useRef } from "react";
+import { useContext, useState, useEffect } from "react";
 import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import SearchIcon from "@mui/icons-material/Search";
 import DarkModeIcon from "@mui/icons-material/DarkModeOutlined";
@@ -6,8 +6,6 @@ import LightModeIcon from "@mui/icons-material/LightModeOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import "./navbar.css";
 import { AuthContext } from "../context/AuthContext.jsx";
-import { getMyBooks } from "../services/bookService";
-import { getCoverUrl } from "../utils/coverHelper";
 
 function cleanDisplayName(name) {
   if (!name || typeof name !== "string" || !name.trim()) return "Okur";
@@ -28,10 +26,6 @@ export default function Navbar() {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [showSearch, setShowSearch]       = useState(false);
   const [searchQuery, setSearchQuery]     = useState(searchParams.get("q") || searchParams.get("search") || "");
-  const [writeMenuOpen, setWriteMenuOpen] = useState(false);
-  const [myWriteBooks, setMyWriteBooks]   = useState([]);
-  const [writeBooksLoading, setWriteBooksLoading] = useState(false);
-  const writeMenuRef = useRef(null);
   const [theme, setTheme] = useState(() => {
     return (
       document.documentElement.getAttribute("data-theme") ||
@@ -68,21 +62,6 @@ export default function Navbar() {
     applyTheme(currentApplied);
   }, []);
 
-  useEffect(() => {
-    setWriteMenuOpen(false);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    if (!writeMenuOpen) return;
-    const handleOutside = (e) => {
-      if (writeMenuRef.current && !writeMenuRef.current.contains(e.target)) {
-        setWriteMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [writeMenuOpen]);
-
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -94,7 +73,6 @@ export default function Navbar() {
 
   const handleAddBookClick = () => {
     setMenuOpen(false);
-    setWriteMenuOpen(false);
     requireAuth({
       type: "write",
       title: "Kitap Yazmak İçin Giriş Yapın",
@@ -102,24 +80,6 @@ export default function Navbar() {
       targetPath: "/add-book",
       onAuthorized: () => navigate("/add-book"),
     });
-  };
-
-  const handleWriteButtonClick = () => {
-    if (!currentUser?.id) {
-      handleAddBookClick();
-      return;
-    }
-    const nextOpen = !writeMenuOpen;
-    setWriteMenuOpen(nextOpen);
-    if (nextOpen) {
-      setWriteBooksLoading(true);
-      getMyBooks(currentUser.id)
-        .then(({ data }) => {
-          setMyWriteBooks(Array.isArray(data) ? data.slice(0, 5) : []);
-        })
-        .catch(() => setMyWriteBooks([]))
-        .finally(() => setWriteBooksLoading(false));
-    }
   };
 
   const handleLogout = () => {
@@ -146,7 +106,7 @@ export default function Navbar() {
           <div className="header-left-group">
             <button
               type="button"
-              className="header-icon-btn"
+              className="header-icon-btn header-mobile-menu-btn"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label="Menüyü Aç"
             >
@@ -168,7 +128,7 @@ export default function Navbar() {
             </div>
           </div>
 
-          {/* Orta: Masaüstü Gezinme */}
+          {/* Orta: Sade Masaüstü Gezinme */}
           <nav className="header-center-nav" aria-label="Ana Gezinme">
             <button
               type="button"
@@ -177,6 +137,15 @@ export default function Navbar() {
             >
               Ana Sayfa
             </button>
+            {currentUser && (
+              <button
+                type="button"
+                className={`header-nav-pill ${isActive("/profile") && searchParams.get("tab") === "kaydedilenler" ? "active" : ""}`}
+                onClick={() => navigate("/profile?tab=kaydedilenler")}
+              >
+                Kitaplığım
+              </button>
+            )}
             <button
               type="button"
               className={`header-nav-pill ${isActive("/authors") || isActive("/author/") ? "active" : ""}`}
@@ -184,103 +153,23 @@ export default function Navbar() {
             >
               Yazarlar
             </button>
-            <button
-              type="button"
-              className={`header-nav-pill ${isActive("/about") ? "active" : ""}`}
-              onClick={() => navigate("/about")}
-            >
-              Hakkımızda
-            </button>
-            <div className="nav-write-wrap" ref={writeMenuRef}>
+            {currentUser ? (
               <button
                 type="button"
-                className={`header-nav-pill header-nav-write ${isActive("/add-book") || writeMenuOpen ? "active" : ""}`}
-                onClick={handleWriteButtonClick}
-                aria-expanded={writeMenuOpen}
-                aria-haspopup="menu"
+                className={`header-nav-pill header-nav-studio ${isActive("/studio") || isActive("/add-book") ? "active" : ""}`}
+                onClick={() => navigate("/studio")}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                </svg>
-                <span>Yaz</span>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
+                Yazar Stüdyosu
               </button>
-
-              {writeMenuOpen && currentUser && (
-                <div className="nav-write-menu" role="menu">
-                  <button
-                    type="button"
-                    className="nav-write-create-btn"
-                    role="menuitem"
-                    onClick={() => {
-                      setWriteMenuOpen(false);
-                      navigate("/add-book");
-                    }}
-                  >
-                    + Yeni Kitap Oluştur
-                  </button>
-
-                  <div className="nav-write-section-label">Bölüm Ekle</div>
-
-                  {writeBooksLoading ? (
-                    <div className="nav-write-empty">Kitapların yükleniyor...</div>
-                  ) : myWriteBooks.length === 0 ? (
-                    <div className="nav-write-empty">İlk kitabını oluşturarak başla</div>
-                  ) : (
-                    <div className="nav-write-book-list">
-                      {myWriteBooks.map((b) => {
-                        const coverSrc = getCoverUrl(b.cover_url || b.cover_image);
-                        const isDraft = b.is_published === false || b.status === "draft";
-                        return (
-                          <button
-                            key={b.id}
-                            type="button"
-                            className="nav-write-book-item"
-                            role="menuitem"
-                            onClick={() => {
-                              setWriteMenuOpen(false);
-                              navigate(`/books/${b.id}/add-chapter`);
-                            }}
-                          >
-                            <span className="nav-write-book-thumb">
-                              {coverSrc ? (
-                                <img src={coverSrc} alt={b.title} />
-                              ) : (
-                                "S."
-                              )}
-                            </span>
-                            <span className="nav-write-book-meta">
-                              <span className="nav-write-book-title">{b.title}</span>
-                              <span className="nav-write-book-sub">
-                                {b.chapter_count || 0} Bölüm
-                                {isDraft ? " · Taslak" : ""}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {myWriteBooks.length > 0 && (
-                    <button
-                      type="button"
-                      className="nav-write-footer-btn"
-                      role="menuitem"
-                      onClick={() => {
-                        setWriteMenuOpen(false);
-                        navigate("/profile");
-                      }}
-                    >
-                      Tüm Eserlerimi Yönet
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+            ) : (
+              <button
+                type="button"
+                className={`header-nav-pill ${isActive("/about") ? "active" : ""}`}
+                onClick={() => navigate("/about")}
+              >
+                Hakkımızda
+              </button>
+            )}
           </nav>
 
           {/* Sağ: Arama, Tema Değiştirici ve Kullanıcı Profili */}
@@ -416,28 +305,38 @@ export default function Navbar() {
             className={isActive("/") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/"); }}
           >
-            <span>Ana Sayfa & Vitrin</span>
+            <span>Ana Sayfa</span>
           </p>
+          {currentUser && (
+            <p
+              className={isActive("/profile") && searchParams.get("tab") === "kaydedilenler" ? "active" : ""}
+              onClick={() => { setMenuOpen(false); navigate("/profile?tab=kaydedilenler"); }}
+            >
+              <span>Kitaplığım</span>
+            </p>
+          )}
           <p
-            className={isActive("/authors") ? "active" : ""}
+            className={isActive("/authors") || isActive("/author/") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/authors"); }}
           >
-            <span>Yazarlar Loncası</span>
+            <span>Yazarlar</span>
           </p>
-          <p
-            className={isActive("/search") ? "active" : ""}
-            onClick={() => { setMenuOpen(false); navigate("/search"); }}
-          >
-            <span>Kütüphanede Ara</span>
-          </p>
+          {currentUser && (
+            <p
+              className={isActive("/studio") ? "active" : ""}
+              onClick={() => { setMenuOpen(false); navigate("/studio"); }}
+            >
+              <span>Yazar Stüdyosu</span>
+            </p>
+          )}
           <p
             className={isActive("/about") ? "active" : ""}
             onClick={() => { setMenuOpen(false); navigate("/about"); }}
           >
-            <span>Hakkımızda &amp; İş Birliği</span>
+            <span>Hakkımızda</span>
           </p>
 
-          {!user && (
+          {!currentUser ? (
             <>
               <div className="side-divider"></div>
               <p onClick={() => { setMenuOpen(false); navigate("/register"); }}>
@@ -447,16 +346,14 @@ export default function Navbar() {
                 <span>Giriş Yap</span>
               </p>
             </>
-          )}
-
-          {user && (
+          ) : (
             <>
               <div className="side-divider"></div>
               <p
-                className={isActive("/profile") ? "active" : ""}
+                className={isActive("/profile") && searchParams.get("tab") !== "kaydedilenler" ? "active" : ""}
                 onClick={() => { setMenuOpen(false); navigate("/profile"); }}
               >
-                <span>Profilim & Kitaplığım</span>
+                <span>Profilim</span>
               </p>
               <p
                 className="side-logout-item"
