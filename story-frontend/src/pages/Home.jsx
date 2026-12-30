@@ -265,22 +265,6 @@ export default function Home() {
               <h1 className="home-member-title">Merhaba, {memberDisplayName}</h1>
               <p className="home-member-sub">Bugün hangi hikâyede kalalım?</p>
             </div>
-            <div className="home-member-actions">
-              <button
-                type="button"
-                className="home-member-btn secondary"
-                onClick={() => navigate("/library")}
-              >
-                Kitaplığım
-              </button>
-              <button
-                type="button"
-                className="home-member-btn primary"
-                onClick={() => navigate("/studio")}
-              >
-                Yazar Stüdyosu
-              </button>
-            </div>
           </div>
         </section>
       ) : (
