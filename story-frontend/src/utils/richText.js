@@ -106,7 +106,9 @@ export function stripRichFormatting(text) {
 }
 
 export function parseParagraphMeta(rawBlock) {
-  let text = String(rawBlock || "").trim();
+  let text = String(rawBlock || "")
+    .replace(/\[(center|right|left|justify|h)\]\s*\[\/\1\]/gi, "")
+    .trim();
   const imgMatch = text.match(IMG_TAG_RE);
   if (imgMatch && isSafeImageUrl(imgMatch[1])) {
     return { text: "", align: "center", isHeading: false, imageUrl: imgMatch[1].trim() };
