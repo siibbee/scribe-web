@@ -2,17 +2,11 @@ import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { createChapter, getBookById, getChaptersByBook } from "../services/bookService";
 import ChapterRichEditor from "../components/ChapterRichEditor";
-import { parseMusicEmbed } from "../utils/richText";
+import { parseMusicEmbed, getChapterTextStats } from "../utils/richText";
 import "./addChapter.css";
 
-function countPlainWords(html) {
-  if (!html) return 0;
-  const plain = html
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .trim();
-  if (!plain) return 0;
-  return plain.split(/\s+/).filter(Boolean).length;
+function countPlainWords(content) {
+  return getChapterTextStats(content).words;
 }
 
 export default function AddChapter() {

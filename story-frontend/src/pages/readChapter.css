@@ -367,6 +367,7 @@
   color: var(--text-primary, #1E1511);
   cursor: pointer;
   margin: 0;
+  white-space: pre-line;
   user-select: none;
   -webkit-user-select: none;
   -moz-user-select: none;

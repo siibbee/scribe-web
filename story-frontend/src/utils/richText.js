@@ -150,6 +150,27 @@ export function parseInlineTokens(input) {
   };
 
   while (i < text.length) {
+    // Bold + Italic birlikte açılıp kapanma: ***
+    if (text[i] === "*" && text[i + 1] === "*" && text[i + 2] === "*") {
+      if (bold && italic) {
+        flush();
+        bold = false;
+        italic = false;
+        i += 3;
+        continue;
+      }
+      if (!bold && !italic) {
+        const closeTriple = text.indexOf("***", i + 3);
+        if (closeTriple !== -1 && closeTriple > i + 3) {
+          flush();
+          bold = true;
+          italic = true;
+          i += 3;
+          continue;
+        }
+      }
+    }
+
     // Bold: **
     if (text[i] === "*" && text[i + 1] === "*") {
       if (bold) {
@@ -192,11 +213,15 @@ export function parseInlineTokens(input) {
         i += 1;
         continue;
       }
-      // Sonraki tekli '*' karakterini bul (çift '**' olmayan)
+      // Sonraki tekli '*' karakterini bul (çift '**' olmayan, '***' ise 3. '*' geçerli kapanıştır)
       let closeIdx = -1;
       for (let j = i + 1; j < text.length; j++) {
         if (text[j] === "\n") break;
         if (text[j] === "*") {
+          if (text[j + 1] === "*" && text[j + 2] === "*") {
+            closeIdx = j + 2;
+            break;
+          }
           if (text[j + 1] === "*") {
             j += 1; // '**' atla
           } else {
@@ -268,6 +293,461 @@ export function deserializeToEditorHtml(content) {
   }
 
   return htmlParts.join("");
+}
+
+// ===========================================================
+// TIPTAP / PROSEMIRROR JSON DÖNÜŞTÜRÜCÜLERİ (FAZ 1)
+// ===========================================================
+
+function tokenToTiptapNodes(tok) {
+  const marks = [];
+  if (tok.bold) marks.push({ type: "bold" });
+  if (tok.italic) marks.push({ type: "italic" });
+  if (tok.underline) marks.push({ type: "underline" });
+
+  const parts = String(tok.text || "").split(/\r?\n/);
+  const nodes = [];
+  for (let i = 0; i < parts.length; i++) {
+    const segment = parts[i];
+    if (segment) {
+      const node = { type: "text", text: segment };
+      if (marks.length > 0) node.marks = marks;
+      nodes.push(node);
+    }
+    if (i < parts.length - 1) {
+      nodes.push({ type: "hardBreak" });
+    }
+  }
+  return nodes;
+}
+
+export function deserializeToTiptapDoc(content) {
+  if (!content || typeof content !== "string" || !content.trim()) {
+    return { type: "doc", content: [{ type: "paragraph" }] };
+  }
+
+  const blocks = content.replace(/\r\n/g, "\n").split(/\n[ \t]*\n/);
+  const docContent = [];
+
+  for (const rawBlock of blocks) {
+    const trimmed = rawBlock.trim();
+    if (!trimmed) continue;
+
+    const { text, align, isHeading, imageUrl } = parseParagraphMeta(trimmed);
+    if (imageUrl) {
+      docContent.push({
+        type: "chapterImage",
+        attrs: { src: imageUrl },
+      });
+      continue;
+    }
+
+    const tokens = parseInlineTokens(text);
+    const inlineNodes = [];
+    for (const tok of tokens) {
+      inlineNodes.push(...tokenToTiptapNodes(tok));
+    }
+
+    if (inlineNodes.length === 0) continue;
+
+    if (isHeading) {
+      docContent.push({
+        type: "heading",
+        attrs: { level: 3, textAlign: align || "center" },
+        content: inlineNodes,
+      });
+    } else {
+      docContent.push({
+        type: "paragraph",
+        attrs: { textAlign: align || "left" },
+        content: inlineNodes,
+      });
+    }
+  }
+
+  if (docContent.length === 0) {
+    return { type: "doc", content: [{ type: "paragraph" }] };
+  }
+
+  return { type: "doc", content: docContent };
+}
+
+function getMarkFlags(marks) {
+  let bold = false;
+  let italic = false;
+  let underline = false;
+  if (Array.isArray(marks)) {
+    for (const m of marks) {
+      if (m?.type === "bold") bold = true;
+      else if (m?.type === "italic") italic = true;
+      else if (m?.type === "underline") underline = true;
+    }
+  }
+  return { bold, italic, underline };
+}
+
+function wrapInlineRun(rawText, flags) {
+  if (!rawText) return "";
+  if (!flags.bold && !flags.italic && !flags.underline) return rawText;
+  // Sadece boşluk içeren parçaları işaretlerle sarmalama
+  if (!rawText.trim()) return rawText;
+
+  // Baştaki ve sondaki boşlukları işaretlerin dışına çıkar
+  const match = rawText.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const lead = match ? match[1] : "";
+  const core = match ? match[2] : rawText;
+  const trail = match ? match[3] : "";
+  if (!core) return rawText;
+
+  let wrapped = core;
+  if (flags.underline) wrapped = `__${wrapped}__`;
+  if (flags.italic) wrapped = `*${wrapped}*`;
+  if (flags.bold) wrapped = `**${wrapped}**`;
+  return lead + wrapped + trail;
+}
+
+function serializeTiptapLine(runs) {
+  // Ardışık aynı mark setine sahip run'ları birleştir
+  const merged = [];
+  for (const r of runs) {
+    if (!r.text) continue;
+    const prev = merged[merged.length - 1];
+    if (
+      prev &&
+      prev.bold === r.bold &&
+      prev.italic === r.italic &&
+      prev.underline === r.underline
+    ) {
+      prev.text += r.text;
+    } else {
+      merged.push({ ...r });
+    }
+  }
+
+  return merged
+    .map((r) => wrapInlineRun(r.text, r))
+    .join("")
+    .replace(/[ \t]+$/g, "");
+}
+
+function serializeTiptapInlineNodes(nodes) {
+  if (!Array.isArray(nodes) || nodes.length === 0) return "";
+  const lines = [[]];
+
+  for (const node of nodes) {
+    if (!node) continue;
+    if (node.type === "hardBreak") {
+      lines.push([]);
+      continue;
+    }
+    if (node.type === "text" && typeof node.text === "string") {
+      const cleanText = node.text.replace(/\u00a0/g, " ");
+      const flags = getMarkFlags(node.marks);
+      const segments = cleanText.split(/\r?\n/);
+      for (let i = 0; i < segments.length; i++) {
+        if (segments[i]) {
+          lines[lines.length - 1].push({ text: segments[i], ...flags });
+        }
+        if (i < segments.length - 1) {
+          lines.push([]);
+        }
+      }
+    }
+  }
+
+  return lines.map(serializeTiptapLine).join("\n");
+}
+
+export function serializeTiptapDoc(doc) {
+  if (!doc || !Array.isArray(doc.content)) return "";
+
+  const blocks = [];
+
+  for (const node of doc.content) {
+    if (!node) continue;
+
+    if (node.type === "chapterImage") {
+      const src = node.attrs?.src || "";
+      if (isSafeImageUrl(src)) {
+        blocks.push(`[img]${src.trim()}[/img]`);
+      }
+      continue;
+    }
+
+    if (node.type === "heading" || node.type === "paragraph") {
+      const isHeading = node.type === "heading";
+      const rawAlign = String(node.attrs?.textAlign || "").toLowerCase().trim();
+      const align = ALIGN_TAGS.includes(rawAlign) ? rawAlign : null;
+      const inner = serializeTiptapInlineNodes(node.content);
+      const wrapped = wrapBlockText(inner, align, isHeading);
+      if (wrapped) blocks.push(wrapped);
+    }
+  }
+
+  return blocks.join("\n\n");
+}
+
+// ===========================================================
+// WORD / GOOGLE DOCS / WEB GÜVENLİ YAPIŞTIRMA TEMİZLEYİCİ
+// ===========================================================
+
+const DROP_TAGS = new Set([
+  "SCRIPT",
+  "STYLE",
+  "META",
+  "LINK",
+  "TITLE",
+  "NOSCRIPT",
+  "IFRAME",
+  "OBJECT",
+  "EMBED",
+  "SVG",
+  "IMG",
+  "VIDEO",
+  "AUDIO",
+  "CANVAS",
+  "FORM",
+  "INPUT",
+  "BUTTON",
+  "SELECT",
+  "TEXTAREA",
+  "HEAD",
+]);
+
+const PASTE_BLOCK_TAGS = new Set([
+  "P",
+  "DIV",
+  "H1",
+  "H2",
+  "H3",
+  "H4",
+  "H5",
+  "H6",
+  "BLOCKQUOTE",
+  "LI",
+  "PRE",
+]);
+
+function readStyleProp(styleStr, propName) {
+  if (!styleStr) return "";
+  const re = new RegExp(`(?:^|;)\\s*${propName}\\s*:\\s*([^;]+)`, "i");
+  const match = styleStr.match(re);
+  return match ? match[1].trim().toLowerCase() : "";
+}
+
+function readPasteAlign(el) {
+  if (!el || el.nodeType !== 1) return null;
+  const styleAttr = el.getAttribute?.("style") || "";
+  const raw = (
+    el.style?.textAlign ||
+    readStyleProp(styleAttr, "text-align") ||
+    el.getAttribute?.("align") ||
+    ""
+  )
+    .toLowerCase()
+    .trim();
+  if (raw === "center" || raw === "right" || raw === "left" || raw === "justify") {
+    return raw;
+  }
+  return null;
+}
+
+function computeStyleState(el, parentState) {
+  const tag = (el.tagName || "").toUpperCase();
+  const styleAttr = el.getAttribute?.("style") || "";
+  const fw = (
+    el.style?.fontWeight ||
+    readStyleProp(styleAttr, "font-weight") ||
+    readStyleProp(styleAttr, "mso-bidi-font-weight") ||
+    ""
+  )
+    .toString()
+    .toLowerCase()
+    .trim();
+  const fs = (el.style?.fontStyle || readStyleProp(styleAttr, "font-style") || "")
+    .toLowerCase()
+    .trim();
+  const td = (
+    el.style?.textDecoration ||
+    el.style?.textDecorationLine ||
+    readStyleProp(styleAttr, "text-decoration") ||
+    readStyleProp(styleAttr, "text-decoration-line") ||
+    ""
+  )
+    .toLowerCase()
+    .trim();
+
+  const next = { ...parentState };
+
+  // Google Docs <b style="font-weight:normal"> korumasını sağla!
+  if (fw === "normal" || fw === "lighter" || (fw && /^\d+$/.test(fw) && Number(fw) < 600)) {
+    next.bold = false;
+  } else if (
+    fw === "bold" ||
+    fw === "bolder" ||
+    (fw && /^\d+$/.test(fw) && Number(fw) >= 600) ||
+    tag === "STRONG" ||
+    tag === "B"
+  ) {
+    next.bold = true;
+  }
+
+  if (fs === "normal") {
+    next.italic = false;
+  } else if (fs === "italic" || fs === "oblique" || tag === "EM" || tag === "I") {
+    next.italic = true;
+  }
+
+  if (td === "none") {
+    next.underline = false;
+  } else if (td.includes("underline") || tag === "U") {
+    next.underline = true;
+  }
+
+  return next;
+}
+
+function sanitizeInlineChildren(node, state = { bold: false, italic: false, underline: false }) {
+  if (!node) return "";
+
+  if (node.nodeType === 3) {
+    const raw = (node.nodeValue || "").replace(/\u00a0/g, " ");
+    if (!raw) return "";
+    let html = escapeHtml(raw);
+    if (!raw.trim()) return html;
+    if (state.underline) html = `<u>${html}</u>`;
+    if (state.italic) html = `<em>${html}</em>`;
+    if (state.bold) html = `<strong>${html}</strong>`;
+    return html;
+  }
+
+  if (node.nodeType !== 1) return "";
+  const tag = (node.tagName || "").toUpperCase();
+  if (DROP_TAGS.has(tag)) return "";
+  if (tag === "BR") return "<br>";
+
+  const nextState = computeStyleState(node, state);
+  let inner = "";
+  for (const child of node.childNodes || []) {
+    inner += sanitizeInlineChildren(child, nextState);
+  }
+  return inner;
+}
+
+function hasVisibleHtmlText(html) {
+  return html.replace(/<[^>]+>/g, "").replace(/\s+/g, "").length > 0;
+}
+
+export function sanitizePastedHtml(rawHtml) {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+
+  if (typeof DOMParser === "undefined") {
+    // Non-DOM fallback: güvenli etiket temizleme
+    return rawHtml
+      .replace(/<(script|style|iframe|object|embed|head|title)[^>]*>[\s\S]*?<\/\1>/gi, "")
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<(?!\/?(p|h[1-6]|br|strong|b|em|i|u)\b)[^>]+>/gi, "")
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  }
+
+  const cleanedSource = rawHtml
+    .replace(/<!--\[if[\s\S]*?<!\[endif\]-->/gi, "")
+    .replace(/<o:p>\s*<\/o:p>/gi, "")
+    .replace(/<\/?o:p>/gi, "");
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(cleanedSource, "text/html");
+  const outBlocks = [];
+
+  const pushBlock = (innerHtml, align, isHeading) => {
+    const cleaned = innerHtml.replace(/^(<br>\s*)+|(<br>\s*)+$/gi, "").trim();
+    if (!hasVisibleHtmlText(cleaned)) return;
+    const alignAttr = align ? ` style="text-align: ${align};"` : "";
+    if (isHeading) {
+      outBlocks.push(`<h3${alignAttr}>${cleaned}</h3>`);
+    } else {
+      outBlocks.push(`<p${alignAttr}>${cleaned}</p>`);
+    }
+  };
+
+  let looseInline = "";
+  const flushLoose = () => {
+    if (hasVisibleHtmlText(looseInline)) {
+      pushBlock(looseInline, null, false);
+    }
+    looseInline = "";
+  };
+
+  const walkContainer = (container, inheritedAlign = null, inheritedState = { bold: false, italic: false, underline: false }) => {
+    for (const child of container.childNodes || []) {
+      if (child.nodeType === 3) {
+        looseInline += sanitizeInlineChildren(child, inheritedState);
+        continue;
+      }
+      if (child.nodeType !== 1) continue;
+
+      const tag = (child.tagName || "").toUpperCase();
+      if (DROP_TAGS.has(tag)) continue;
+
+      if (tag === "BR") {
+        looseInline += "<br>";
+        continue;
+      }
+
+      if (tag === "UL" || tag === "OL" || tag === "TABLE" || tag === "TBODY" || tag === "THEAD" || tag === "TR" || tag === "SECTION" || tag === "ARTICLE" || tag === "MAIN") {
+        flushLoose();
+        walkContainer(child, readPasteAlign(child) || inheritedAlign, inheritedState);
+        continue;
+      }
+
+      if (tag === "TD" || tag === "TH") {
+        flushLoose();
+        walkContainer(child, readPasteAlign(child) || inheritedAlign, inheritedState);
+        continue;
+      }
+
+      if (PASTE_BLOCK_TAGS.has(tag)) {
+        // İç içe blok elemanları varsa (ör. Google Docs <div><p>...</p></div>) inerek gez
+        const hasChildBlock = Array.from(child.childNodes || []).some(
+          (c) =>
+            c.nodeType === 1 &&
+            (PASTE_BLOCK_TAGS.has((c.tagName || "").toUpperCase()) ||
+              ["UL", "OL", "TABLE", "SECTION", "ARTICLE"].includes((c.tagName || "").toUpperCase()))
+        );
+        const align = readPasteAlign(child) || inheritedAlign;
+        const blockState = computeStyleState(child, inheritedState);
+
+        if (hasChildBlock) {
+          flushLoose();
+          walkContainer(child, align, blockState);
+        } else {
+          flushLoose();
+          const isHeading = /^H[1-6]$/.test(tag);
+          let inner = "";
+          for (const grand of child.childNodes || []) {
+            inner += sanitizeInlineChildren(grand, blockState);
+          }
+          pushBlock(inner, align, isHeading);
+        }
+        continue;
+      }
+
+      // Google Docs bazen tüm paragrafları <b style="font-weight:normal">...</b> içine sarar!
+      const hasNestedBlock = Array.from(child.querySelectorAll?.("p, div, h1, h2, h3, h4, h5, h6, li, blockquote") || []).length > 0;
+      const nextState = computeStyleState(child, inheritedState);
+      if (hasNestedBlock) {
+        flushLoose();
+        walkContainer(child, readPasteAlign(child) || inheritedAlign, nextState);
+      } else {
+        looseInline += sanitizeInlineChildren(child, inheritedState);
+      }
+    }
+  };
+
+  walkContainer(doc.body);
+  flushLoose();
+
+  return outBlocks.join("");
 }
 
 function readNodeAlign(el) {
