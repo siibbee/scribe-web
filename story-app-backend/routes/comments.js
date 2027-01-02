@@ -33,6 +33,61 @@ function isProfane(text) {
   return STRICT_PROFANITY_PATTERNS.some((pat) => pat.test(normalized));
 }
 
+function isExpoPushToken(token) {
+  return (
+    typeof token === "string" &&
+    (((token.startsWith("ExponentPushToken[") || token.startsWith("ExpoPushToken[")) &&
+      token.endsWith("]")) ||
+      /^[a-z\d]{8}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{4}-[a-z\d]{12}$/i.test(token))
+  );
+}
+
+async function notifyUserPush({ userId, type = "COMMENT", title, body, storyId, chapterNumber = 1 }) {
+  try {
+    if (!userId) return;
+    const tokensRes = await pool.query(
+      "SELECT token FROM user_push_tokens WHERE user_id = $1",
+      [userId]
+    );
+    const tokens = tokensRes.rows.map((r) => r.token).filter(isExpoPushToken);
+    if (tokens.length === 0) return;
+
+    const chNum = Number(chapterNumber) || 1;
+    const messages = tokens.map((token) => ({
+      to: token,
+      sound: "default",
+      title,
+      body,
+      badge: 1,
+      channelId: "storyflow-chapters",
+      data: {
+        type,
+        ...(storyId
+          ? {
+              storyId: storyId.toString(),
+              chapterNumber: chNum,
+              url: `/reader/${storyId}?chapter=${chNum}`,
+            }
+          : { url: "/notifications" }),
+      },
+    }));
+
+    for (let i = 0; i < messages.length; i += 100) {
+      await fetch("https://exp.host/--/api/v2/push/send", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Accept-Encoding": "gzip, deflate",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(messages.slice(i, i + 100)),
+      });
+    }
+  } catch (err) {
+    console.warn("WEB COMMENT PUSH ERROR:", err.message || err);
+  }
+}
+
 // Yorum ekle (hem Web hem Mobil yorum alanlarını doldurur -> iki tarafta da anında görünür)
 router.post("/", authMiddleware, async (req, res) => {
   try {
@@ -100,7 +155,79 @@ router.post("/", authMiddleware, async (req, res) => {
         parent_id ? Number(parent_id) : null,
       ]
     );
-    res.json(result.rows[0]);
+    const newComment = result.rows[0];
+    const pId = parent_id ? Number(parent_id) : null;
+    let notifiedParentUserId = null;
+
+    // 1. Eğer bir yoruma cevap verildiyse, ana yorumun sahibine uygulama içi + Expo Push bildirimi gönder
+    if (pId) {
+      try {
+        const parentRes = await pool.query(
+          "SELECT user_id FROM comments WHERE id = $1",
+          [pId]
+        );
+        const parentUserId = parentRes.rows[0]?.user_id;
+        if (parentUserId && parentUserId !== user_id) {
+          notifiedParentUserId = parentUserId;
+          const replyTitle = "Yorumuna Cevap Geldi! 💬";
+          const replyMessage = `${authorName} yorumunu yanıtladı: "${commentText.substring(0, 60)}"`;
+          await pool.query(
+            `INSERT INTO notifications (user_id, type, title, message, story_id, chapter_number, is_read)
+             VALUES ($1, 'COMMENT', $2, $3, $4, $5, false)`,
+            [parentUserId, replyTitle, replyMessage, storyId, chapterNumber]
+          );
+          notifyUserPush({
+            userId: parentUserId,
+            type: "COMMENT",
+            title: replyTitle,
+            body: replyMessage,
+            storyId,
+            chapterNumber,
+          }).catch(() => {});
+        }
+      } catch (notifErr) {
+        console.warn("WEB REPLY NOTIF ERROR:", notifErr.message || notifErr);
+      }
+    }
+
+    // 2. Kitabın yazarına yeni yorum bildirimi gönder (uygulama içi + Expo Push)
+    if (storyId) {
+      try {
+        const storyRes = await pool.query(
+          "SELECT author_id, title FROM stories WHERE id = $1",
+          [storyId]
+        );
+        const storyRow =
+          storyRes.rows[0] ||
+          (await pool.query("SELECT author_id, title FROM books WHERE id = $1", [storyId])).rows[0];
+
+        if (storyRow) {
+          const storyAuthorId = storyRow.author_id;
+          const storyTitle = storyRow.title;
+          if (storyAuthorId && storyAuthorId !== user_id && storyAuthorId !== notifiedParentUserId) {
+            const commentTitle = `Yeni Yorum: ${storyTitle} 💬`;
+            const commentMessage = `${authorName} Bölüm ${chapterNumber} için yorum yazdı: "${commentText.substring(0, 60)}"`;
+            await pool.query(
+              `INSERT INTO notifications (user_id, type, title, message, story_id, chapter_number, is_read)
+               VALUES ($1, 'COMMENT', $2, $3, $4, $5, false)`,
+              [storyAuthorId, commentTitle, commentMessage, storyId, chapterNumber]
+            );
+            notifyUserPush({
+              userId: storyAuthorId,
+              type: "COMMENT",
+              title: commentTitle,
+              body: commentMessage,
+              storyId,
+              chapterNumber,
+            }).catch(() => {});
+          }
+        }
+      } catch (storyNotifErr) {
+        console.warn("WEB AUTHOR COMMENT NOTIF ERROR:", storyNotifErr.message || storyNotifErr);
+      }
+    }
+
+    res.json(newComment);
   } catch (err) {
     console.error("COMMENT CREATE ERROR:", err);
     res.status(500).json({ message: "Yorum eklenemedi: " + (err.message || "") });
